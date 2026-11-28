@@ -21,6 +21,7 @@ import json, math, os, sys, re, datetime
 from gads import Ads, missing, _post
 
 PREFIX = '[하나맵]'
+LIKE_PREFIX = '[[]하나맵]%'   # GAQL LIKE 에서 [ 는 특수문자 → [[] 로 써야 글자 그대로 일치
 AGTAG = re.compile(r'^\[하나맵\|([^|\]]+)\|(\d+)\]')
 OPS_FILE = 'data/ads_ops.json'
 LOG_FILE = 'data/ads_fleet_log.json'
@@ -270,10 +271,10 @@ def main():
         # 현재 fleet
         camps = ads.search("SELECT campaign.resource_name, campaign.name, campaign.status, campaign.campaign_budget, "
                            "campaign_budget.amount_micros, campaign_budget.explicitly_shared FROM campaign "
-                           f"WHERE campaign.name LIKE '{PREFIX}%' AND campaign.status != 'REMOVED'")
+                           f"WHERE campaign.name LIKE '{LIKE_PREFIX}' AND campaign.status != 'REMOVED'")
         cinfo = {r['campaign']['resourceName']: r for r in camps}
         rows = ads.search("SELECT campaign.resource_name, ad_group.resource_name, ad_group.name, ad_group.status FROM ad_group "
-                          f"WHERE campaign.name LIKE '{PREFIX}%' AND campaign.status != 'REMOVED' AND ad_group.status != 'REMOVED'")
+                          f"WHERE campaign.name LIKE '{LIKE_PREFIX}' AND campaign.status != 'REMOVED' AND ad_group.status != 'REMOVED'")
         fleet = {}   # campaign rn -> info
         for r in rows:
             m = AGTAG.match(r['adGroup']['name'] or '')
@@ -289,7 +290,7 @@ def main():
             crit = ads.search("SELECT campaign.resource_name, campaign_criterion.resource_name, "
                               "campaign_criterion.proximity.geo_point.latitude_in_micro_degrees, "
                               "campaign_criterion.proximity.geo_point.longitude_in_micro_degrees FROM campaign_criterion "
-                              f"WHERE campaign.name LIKE '{PREFIX}%' AND campaign_criterion.type = 'PROXIMITY'")
+                              f"WHERE campaign.name LIKE '{LIKE_PREFIX}' AND campaign_criterion.type = 'PROXIMITY'")
             for c in crit:
                 cp = c['campaign']['resourceName']
                 if cp not in fleet: continue
