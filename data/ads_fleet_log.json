@@ -1,16 +1,16 @@
 {
- "time": "2026-11-29 02:00",
+ "time": "2026-11-29 03:00",
  "mode": "live",
  "serve": false,
  "types_on": [
-  "요양병원",
   "보건소",
-  "등산로 입구",
   "상급·종합병원",
-  "병원"
+  "병원",
+  "등산로 입구",
+  "요양병원"
  ],
- "index_now": 0.4507,
- "reach_now": 7097085,
+ "index_now": 0.3019,
+ "reach_now": 7127651,
  "cap_per_campaign": 250,
  "pois": {
   "상급·종합병원": 383,
@@ -40,31 +40,8 @@
   "하나 시니어 라운지": 1
  },
  "ops_before": 2568,
- "budget": {
-  "base_won": 10000,
-  "factor": 0.451,
-  "today_rate_won": 4507,
-  "by_type": {
-   "요양병원": 1292,
-   "보건소": 316,
-   "등산로 입구": 350,
-   "상급·종합병원": 474,
-   "병원": 2073
-  }
+ "query_errors": {
+  "ad_group": "429 {\n  \"error\": {\n    \"code\": 429,\n    \"message\": \"Resource has been exhausted (e.g. check quota).\",\n    \"status\": \"RESOURCE_EXHAUSTED\",\n    \"details\": [\n      {\n        \"@type\": \"type.googleapis.com/google.ads.googleads.v26.errors.GoogleAdsFailure\",\n        \"errors\": [\n          {\n            \"errorCode\": {\n              \"quotaError\": \"RESOURCE_EXHAUSTED\"\n            },\n            \"message\": \"Too many requests. Retry in 47839 seconds.\",\n            \"details\": {\n              \"quotaErrorDetails\": {\n                \"rateScope\": \"DEVELOPER\",\n                \"rateName\": \"Number of operations fo"
  },
- "control_ops": 0,
- "radius_plan": {
-  "remove": 0,
-  "add_existing": 0,
-  "new_campaigns": 21,
-  "add_new": 4022
- },
- "done": {
-  "removed": 0,
-  "added": 0,
-  "created": []
- },
- "radius_left": 4022,
- "note": "오늘 작업 한도로 반경 4022개는 다음 시간·다음 날 이어서 넣습니다.",
  "ops_used_today": 2568
 }
