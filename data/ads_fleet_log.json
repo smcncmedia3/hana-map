@@ -1,16 +1,16 @@
 {
- "time": "2026-11-28 23:00",
+ "time": "2026-11-29 00:00",
  "mode": "live",
  "serve": false,
  "types_on": [
-  "등산로 입구",
+  "상급·종합병원",
   "병원",
-  "보건소",
+  "등산로 입구",
   "요양병원",
-  "상급·종합병원"
+  "보건소"
  ],
- "index_now": 1.2653,
- "reach_now": 7048028,
+ "index_now": 1.0288,
+ "reach_now": 7029887,
  "cap_per_campaign": 250,
  "pois": {
   "상급·종합병원": 383,
@@ -40,18 +40,42 @@
   "하나 시니어 라운지": 1
  },
  "ops_before": 0,
- "control_ops": 0,
+ "budget": {
+  "base_won": 10000,
+  "factor": 1.029,
+  "today_rate_won": 10288,
+  "by_type": {
+   "상급·종합병원": 1084,
+   "병원": 4735,
+   "등산로 입구": 793,
+   "요양병원": 2954,
+   "보건소": 721
+  }
+ },
+ "control_ops": 1,
  "radius_plan": {
   "remove": 0,
-  "add_existing": 0,
-  "new_campaigns": 40,
-  "add_new": 8332
+  "add_existing": 250,
+  "new_campaigns": 31,
+  "add_new": 6288
  },
- "error": [
-  "Trying to modify the name of an active or paused campaign, where the name is already assigned to another active or paused campaign. @ mutate_operations[1].campaign_operation.create.name",
-  "Resource was not found. @ mutate_operations[2].ad_group_operation.create.campaign",
-  "Resource was not found. @ mutate_operations[3].ad_group_criterion_operation.create.ad_group",
-  "Resource was not found. @ mutate_operations[4].ad_group_ad_operation.create.ad_group"
- ],
- "ops_used_today": 0
+ "done": {
+  "removed": 0,
+  "added": 2516,
+  "created": [
+   "[하나맵] 요양병원 #2",
+   "[하나맵] 요양병원 #3",
+   "[하나맵] 요양병원 #4",
+   "[하나맵] 요양병원 #5",
+   "[하나맵] 요양병원 #6",
+   "[하나맵] 보건소 #1",
+   "[하나맵] 보건소 #2",
+   "[하나맵] 보건소 #3",
+   "[하나맵] 보건소 #4",
+   "[하나맵] 보건소 #5"
+  ]
+ },
+ "radius_left": 4022,
+ "note": "오늘 작업 한도로 반경 4022개는 다음 시간·다음 날 이어서 넣습니다.",
+ "ops_used_today": 2567
 }
