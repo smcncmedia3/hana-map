@@ -1,10 +1,12 @@
 {
- "time": "2026-11-30 07:00",
+ "time": "2026-11-30 08:00",
  "mode": "live",
  "serve": false,
- "types_on": [],
- "index_now": 0.9243,
- "reach_now": 0,
+ "types_on": [
+  "하나 시니어 라운지"
+ ],
+ "index_now": 1.0595,
+ "reach_now": 52209,
  "cap_per_campaign": 250,
  "pois": {
   "상급·종합병원": 383,
@@ -35,14 +37,7 @@
  },
  "ops_before": 2584,
  "query_errors": {
-  "campaign.demand_gen_campaign_settings.upgraded_targeting": "429 {\n  \"error\": {\n    \"code\": 429,\n    \"message\": \"Resource has been exhausted (e.g. check quota).\",\n    \"status\": \"RESOURCE_EXHAUSTED\",\n    \"details\": [\n      {\n        \"@type\": \"type.googleapis.com/google.ads.googleads.v26.errors.GoogleAdsFailure\",\n        \"errors\": [\n          {\n            \"errorCode\": {\n              \"quotaError\": \"RESOURCE_EXHAUSTED\"\n            },\n            \"message\": \"Too many requests. Retry in 33478 seconds.\",\n            \"details\": {\n              \"quotaErrorDetails\": {\n                \"rateScope\": \"DEVELOPER\",\n                \"rateName\": \"Number of operations fo",
-  "ad.square_marketing_images": "429 {\n  \"error\": {\n    \"code\": 429,\n    \"message\": \"Resource has been exhausted (e.g. check quota).\",\n    \"status\": \"RESOURCE_EXHAUSTED\",\n    \"details\": [\n      {\n        \"@type\": \"type.googleapis.com/google.ads.googleads.v26.errors.GoogleAdsFailure\",\n        \"errors\": [\n          {\n            \"errorCode\": {\n              \"quotaError\": \"RESOURCE_EXHAUSTED\"\n            },\n            \"message\": \"Too many requests. Retry in 33475 seconds.\",\n            \"details\": {\n              \"quotaErrorDetails\": {\n                \"rateScope\": \"DEVELOPER\",\n                \"rateName\": \"Number of operations fo",
-  "ad.portrait_marketing_images": "429 {\n  \"error\": {\n    \"code\": 429,\n    \"message\": \"Resource has been exhausted (e.g. check quota).\",\n    \"status\": \"RESOURCE_EXHAUSTED\",\n    \"details\": [\n      {\n        \"@type\": \"type.googleapis.com/google.ads.googleads.v26.errors.GoogleAdsFailure\",\n        \"errors\": [\n          {\n            \"errorCode\": {\n              \"quotaError\": \"RESOURCE_EXHAUSTED\"\n            },\n            \"message\": \"Too many requests. Retry in 33475 seconds.\",\n            \"details\": {\n              \"quotaErrorDetails\": {\n                \"rateScope\": \"DEVELOPER\",\n                \"rateName\": \"Number of operations fo",
-  "ad.logo_images": "429 {\n  \"error\": {\n    \"code\": 429,\n    \"message\": \"Resource has been exhausted (e.g. check quota).\",\n    \"status\": \"RESOURCE_EXHAUSTED\",\n    \"details\": [\n      {\n        \"@type\": \"type.googleapis.com/google.ads.googleads.v26.errors.GoogleAdsFailure\",\n        \"errors\": [\n          {\n            \"errorCode\": {\n              \"quotaError\": \"RESOURCE_EXHAUSTED\"\n            },\n            \"message\": \"Too many requests. Retry in 33475 seconds.\",\n            \"details\": {\n              \"quotaErrorDetails\": {\n                \"rateScope\": \"DEVELOPER\",\n                \"rateName\": \"Number of operations fo",
-  "ad.business_name": "429 {\n  \"error\": {\n    \"code\": 429,\n    \"message\": \"Resource has been exhausted (e.g. check quota).\",\n    \"status\": \"RESOURCE_EXHAUSTED\",\n    \"details\": [\n      {\n        \"@type\": \"type.googleapis.com/google.ads.googleads.v26.errors.GoogleAdsFailure\",\n        \"errors\": [\n          {\n            \"errorCode\": {\n              \"quotaError\": \"RESOURCE_EXHAUSTED\"\n            },\n            \"message\": \"Too many requests. Retry in 33474 seconds.\",\n            \"details\": {\n              \"quotaErrorDetails\": {\n                \"rateScope\": \"DEVELOPER\",\n                \"rateName\": \"Number of operations fo"
+  "campaign": "429 {\n  \"error\": {\n    \"code\": 429,\n    \"message\": \"Resource has been exhausted (e.g. check quota).\",\n    \"status\": \"RESOURCE_EXHAUSTED\",\n    \"details\": [\n      {\n        \"@type\": \"type.googleapis.com/google.ads.googleads.v26.errors.GoogleAdsFailure\",\n        \"errors\": [\n          {\n            \"errorCode\": {\n              \"quotaError\": \"RESOURCE_EXHAUSTED\"\n            },\n            \"message\": \"Too many requests. Retry in 29946 seconds.\",\n            \"details\": {\n              \"quotaErrorDetails\": {\n                \"rateScope\": \"DEVELOPER\",\n                \"rateName\": \"Number of operations fo"
  },
- "error": [
-  "Too many requests. Retry in 33473 seconds. @ "
- ],
  "ops_used_today": 2584
 }
