@@ -1,15 +1,15 @@
 {
- "time": "2026-11-30 11:00",
+ "time": "2026-11-30 13:00",
  "mode": "live",
  "serve": false,
  "types_on": [
-  "백화점·대형마트",
-  "주요 공원",
   "노인교실",
-  "하나 시니어 라운지"
+  "주요 공원",
+  "하나 시니어 라운지",
+  "백화점·대형마트"
  ],
- "index_now": 0.9222,
- "reach_now": 2356924,
+ "index_now": 1.0248,
+ "reach_now": 2345617,
  "cap_per_campaign": 250,
  "pois": {
   "상급·종합병원": 383,
@@ -40,7 +40,12 @@
  },
  "ops_before": 2584,
  "query_errors": {
-  "campaign": "429 {\n  \"error\": {\n    \"code\": 429,\n    \"message\": \"Resource has been exhausted (e.g. check quota).\",\n    \"status\": \"RESOURCE_EXHAUSTED\",\n    \"details\": [\n      {\n        \"@type\": \"type.googleapis.com/google.ads.googleads.v26.errors.GoogleAdsFailure\",\n        \"errors\": [\n          {\n            \"errorCode\": {\n              \"quotaError\": \"RESOURCE_EXHAUSTED\"\n            },\n            \"message\": \"Too many requests. Retry in 20208 seconds.\",\n            \"details\": {\n              \"quotaErrorDetails\": {\n                \"rateScope\": \"DEVELOPER\",\n                \"rateName\": \"Number of operations fo"
+  "campaign.maximize_conversions.target_cpa_micros": "429 {\n  \"error\": {\n    \"code\": 429,\n    \"message\": \"Resource has been exhausted (e.g. check quota).\",\n    \"status\": \"RESOURCE_EXHAUSTED\",\n    \"details\": [\n      {\n        \"@type\": \"type.googleapis.com/google.ads.googleads.v26.errors.GoogleAdsFailure\",\n        \"errors\": [\n          {\n            \"errorCode\": {\n              \"quotaError\": \"RESOURCE_EXHAUSTED\"\n            },\n            \"message\": \"Too many requests. Retry in 14267 seconds.\",\n            \"details\": {\n              \"quotaErrorDetails\": {\n                \"rateScope\": \"DEVELOPER\",\n                \"rateName\": \"Number of operations fo",
+  "campaign.target_cpa.target_cpa_micros": "429 {\n  \"error\": {\n    \"code\": 429,\n    \"message\": \"Resource has been exhausted (e.g. check quota).\",\n    \"status\": \"RESOURCE_EXHAUSTED\",\n    \"details\": [\n      {\n        \"@type\": \"type.googleapis.com/google.ads.googleads.v26.errors.GoogleAdsFailure\",\n        \"errors\": [\n          {\n            \"errorCode\": {\n              \"quotaError\": \"RESOURCE_EXHAUSTED\"\n            },\n            \"message\": \"Too many requests. Retry in 14267 seconds.\",\n            \"details\": {\n              \"quotaErrorDetails\": {\n                \"rateScope\": \"DEVELOPER\",\n                \"rateName\": \"Number of operations fo",
+  "campaign.maximize_conversion_value.target_roas": "429 {\n  \"error\": {\n    \"code\": 429,\n    \"message\": \"Resource has been exhausted (e.g. check quota).\",\n    \"status\": \"RESOURCE_EXHAUSTED\",\n    \"details\": [\n      {\n        \"@type\": \"type.googleapis.com/google.ads.googleads.v26.errors.GoogleAdsFailure\",\n        \"errors\": [\n          {\n            \"errorCode\": {\n              \"quotaError\": \"RESOURCE_EXHAUSTED\"\n            },\n            \"message\": \"Too many requests. Retry in 14266 seconds.\",\n            \"details\": {\n              \"quotaErrorDetails\": {\n                \"rateScope\": \"DEVELOPER\",\n                \"rateName\": \"Number of operations fo",
+  "campaign.demand_gen_campaign_settings.upgraded_targeting": "429 {\n  \"error\": {\n    \"code\": 429,\n    \"message\": \"Resource has been exhausted (e.g. check quota).\",\n    \"status\": \"RESOURCE_EXHAUSTED\",\n    \"details\": [\n      {\n        \"@type\": \"type.googleapis.com/google.ads.googleads.v26.errors.GoogleAdsFailure\",\n        \"errors\": [\n          {\n            \"errorCode\": {\n              \"quotaError\": \"RESOURCE_EXHAUSTED\"\n            },\n            \"message\": \"Too many requests. Retry in 14266 seconds.\",\n            \"details\": {\n              \"quotaErrorDetails\": {\n                \"rateScope\": \"DEVELOPER\",\n                \"rateName\": \"Number of operations fo",
+  "language": "429 {\n  \"error\": {\n    \"code\": 429,\n    \"message\": \"Resource has been exhausted (e.g. check quota).\",\n    \"status\": \"RESOURCE_EXHAUSTED\",\n    \"details\": [\n      {\n        \"@type\": \"type.googleapis.com/google.ads.googleads.v26.errors.GoogleAdsFailure\",\n        \"errors\": [\n          {\n            \"errorCode\": {\n              \"quotaError\": \"RESOURCE_EXHAUSTED\"\n            },\n            \"message\": \"Too many requests. Retry in 14266 seconds.\",\n            \"details\": {\n              \"quotaErrorDetails\": {\n                \"rateScope\": \"DEVELOPER\",\n                \"rateName\": \"Number of operations fo",
+  "ad_group": "429 {\n  \"error\": {\n    \"code\": 429,\n    \"message\": \"Resource has been exhausted (e.g. check quota).\",\n    \"status\": \"RESOURCE_EXHAUSTED\",\n    \"details\": [\n      {\n        \"@type\": \"type.googleapis.com/google.ads.googleads.v26.errors.GoogleAdsFailure\",\n        \"errors\": [\n          {\n            \"errorCode\": {\n              \"quotaError\": \"RESOURCE_EXHAUSTED\"\n            },\n            \"message\": \"Too many requests. Retry in 14266 seconds.\",\n            \"details\": {\n              \"quotaErrorDetails\": {\n                \"rateScope\": \"DEVELOPER\",\n                \"rateName\": \"Number of operations fo"
  },
  "ops_used_today": 2584
 }
