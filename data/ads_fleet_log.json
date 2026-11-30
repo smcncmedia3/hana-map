@@ -1,13 +1,16 @@
 {
- "time": "2026-11-30 20:00",
+ "time": "2026-11-30 22:00",
  "mode": "live",
  "serve": false,
  "types_on": [
-  "요양병원",
-  "병원"
+  "상급·종합병원",
+  "병원",
+  "등산로 입구",
+  "보건소",
+  "요양병원"
  ],
- "index_now": 1.5006,
- "reach_now": 5565413,
+ "index_now": 1.5261,
+ "reach_now": 6872312,
  "cap_per_campaign": 250,
  "pois": {
   "상급·종합병원": 383,
@@ -36,17 +39,20 @@
   "등산로 입구": 8,
   "하나 시니어 라운지": 1
  },
- "ops_before": 1588,
+ "ops_before": 1610,
  "budget": {
   "base_won": 10000,
-  "factor": 1.501,
-  "today_rate_won": 15006,
+  "factor": 1.526,
+  "today_rate_won": 15261,
   "by_type": {
-   "요양병원": 5568,
-   "병원": 9437
+   "상급·종합병원": 1660,
+   "병원": 7094,
+   "등산로 입구": 1126,
+   "보건소": 1072,
+   "요양병원": 4306
   }
  },
- "control_ops": 22,
+ "control_ops": 17,
  "radius_plan": {
   "remove": 0,
   "add_existing": 0,
@@ -59,5 +65,5 @@
   "created": []
  },
  "radius_left": 0,
- "ops_used_today": 1610
+ "ops_used_today": 1627
 }
