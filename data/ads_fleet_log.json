@@ -1,16 +1,15 @@
 {
- "time": "2026-12-01 05:00",
+ "time": "2026-12-01 06:00",
  "mode": "live",
  "serve": false,
  "types_on": [
-  "보건소",
+  "병원",
   "등산로 입구",
-  "요양병원",
-  "상급·종합병원",
-  "병원"
+  "보건소",
+  "요양병원"
  ],
- "index_now": 0.3071,
- "reach_now": 7084269,
+ "index_now": 0.5667,
+ "reach_now": 6708540,
  "cap_per_campaign": 250,
  "pois": {
   "상급·종합병원": 383,
@@ -42,17 +41,16 @@
  "ops_before": 1627,
  "budget": {
   "base_won": 10000,
-  "factor": 0.307,
-  "today_rate_won": 3071,
+  "factor": 0.567,
+  "today_rate_won": 5667,
   "by_type": {
-   "보건소": 214,
-   "등산로 입구": 238,
-   "요양병원": 873,
-   "상급·종합병원": 325,
-   "병원": 1419
+   "병원": 2942,
+   "등산로 입구": 490,
+   "보건소": 451,
+   "요양병원": 1782
   }
  },
- "control_ops": 0,
+ "control_ops": 2,
  "radius_plan": {
   "remove": 0,
   "add_existing": 0,
@@ -65,5 +63,5 @@
   "created": []
  },
  "radius_left": 0,
- "ops_used_today": 1627
+ "ops_used_today": 1629
 }
