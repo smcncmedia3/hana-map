@@ -4,20 +4,24 @@ YouTube Data API v3(공식)만 사용. 키는 저장소 Secret YT_API_KEY (없�
  매시간  : 후보 풀(data/yt_pool.json)의 조회수를 다시 읽어 '직전 수집 대비 시간당 증가'를 계산
  3시간마다: 새 후보 찾기(장르별 최근 48시간 업로드 조회수 상위 + 인기 차트) + 게재위치 대상 30개 교체
  대상 교체 규칙: 안전 필터 통과 · 증가 속도 순 · 채널당 2개 · 한 번 들어가면 최소 12시간 유지(필터에 걸리면 즉시 제외)
- 할당량(기본 하루 10,000): 찾기 1회 ≈ 1,010 (search 100 × 10장르 + 차트) × 8회 + 조회수 읽기 ≈ 300 → 약 8,400
+ 할당량(기본 하루 10,000): 찾기 1회 ≈ 910 (search 100 × 9장르 + 차트) × 8회 + 조회수 읽기 ≈ 300 → 약 7,600
 """
 import json, os, re, sys, time, urllib.parse, urllib.request, urllib.error
 from datetime import datetime, timezone, timedelta
 
 API = 'https://www.googleapis.com/youtube/v3/'
 POOL, SITE, TARGETS = 'data/yt_pool.json', 'data/yt_trending.json', 'data/yt_targets.json'
-CATS = [1, 10, 17, 20, 22, 23, 24, 26, 27, 28]          # 뉴스(25)는 찾지 않음
+CATS = [1, 17, 20, 22, 23, 24, 26, 27, 28]              # 뉴스(25)·음악(10)은 찾지 않음
 SLOTS = [1, 4, 7, 10, 13, 16, 19, 22]                   # 게재위치 교체 시각(KST)
 N_TARGET, PER_CHANNEL, MIN_HOLD_H, MAX_AGE_H, FRESH_H = 30, 2, 12, 168, 48
 BAD = re.compile('사고|사망|숨진|숨져|살인|살해|폭행|성범죄|성폭|마약|자살|극단적|전쟁|폭격|테러|참사|화재|도박|카지노|19금|탄핵|대통령|국회|여당|야당|민주당|국민의힘'
                  '|선거|검찰|구속|재판|피의자|논란|폭로|저격|혐오|코인|비트코인|리딩방|대출|불륜|바람난|외도|충격|경악')
 HANGUL = re.compile('[가-힣]')
-AUDIO = re.compile(r'official\s*audio|[\(\[]\s*audio\s*[\)\]]|음원', re.I)   # 정지 화면 음원 영상(자동 생성 'OOO - Topic' 채널 포함)은 제외
+# 틀어만 놓고 화면은 안 보는 영상: 음악 카테고리 전체, 뮤직비디오·음원, 플레이리스트·모음, ASMR·수면·공부용, 라디오·팟캐스트·오디오북
+BG = re.compile(r'\bM\s*/?\s*V\b|뮤직\s*비디오|music\s*video|official\s*(video|audio|visualizer)|lyric|가사|[\(\[]\s*audio\s*[\)\]]|음원'
+                r'|playlist|플레이리스트|플리\b|노래\s*모음|모음집|연속\s*(듣기|재생)|광고\s*없는|\d+\s*시간\s*(연속|반복|재생|듣기)'
+                r'|asmr|백색\s*소음|수면|잠\s*잘\s*때|잠\s*안\s*올\s*때|명상|lo-?fi|\bbgm\b|브금|공부할\s*때|집중할\s*때|일할\s*때'
+                r'|라디오|팟캐스트|podcast|오디오북|audiobook|낭독', re.I)
 KST = timezone(timedelta(hours=9))
 
 
@@ -104,7 +108,7 @@ def why(v, now):
     if BAD.search(v['t']): w.append('word')
     if v['live']: w.append('live')
     if v['kids']: w.append('kids')
-    if v['ch'].endswith(' - Topic') or AUDIO.search(v['t']): w.append('audio')
+    if v['c'] == 10 or v['ch'].endswith(' - Topic') or BG.search(v['t']): w.append('bg')
     if v['len'] < 60: w.append('short')
     if (now - v['pub']) / 3600 > MAX_AGE_H: w.append('old')
     if v['lang'] != 'ko' and not HANGUL.search(v['t'] + v['ch']): w.append('lang')
@@ -131,7 +135,7 @@ def main():
     st = load(POOL, {'videos': {}, 'last_discovery': 0})
     pool, log = st['videos'], {}
     tg = load(TARGETS, {'ids': [], 'entered': {}, 'updated': None})
-    slot = hour in SLOTS or not tg['ids']
+    slot = hour in SLOTS or not tg['ids'] or bool(tg.get('boot'))   # 첫 목록(평균 속도 기준)은 실제 증가량이 잡히는 다음 실행에서 바로 다시 뽑음
     if slot and now - st.get('last_discovery', 0) > 2 * 3600 or not pool:
         new = discover(now, log) - set(pool)
         for i in new: pool[i] = {'first': now, 'hist': []}
@@ -170,7 +174,7 @@ def main():
         ex['chan'] = capped
         changes = {'add': len(set(ids) - set(old)), 'remove': len(set(old) - set(ids))} if old else None
         tg = {'updated': iso(now), 'ids': ids, 'entered': {i: tg['entered'].get(i, 0 if boot else now) for i in ids},
-              'urls': ['https://www.youtube.com/watch?v=' + i for i in ids], 'changes': changes, 'ex_chan': capped}
+              'urls': ['https://www.youtube.com/watch?v=' + i for i in ids], 'changes': changes, 'ex_chan': capped, 'boot': boot}
         save(TARGETS, tg)
     else:
         tg['ids'] = [i for i in tg['ids'] if i in gmap]          # 필터에 걸린 영상은 교체 시각을 기다리지 않고 제외
