@@ -151,6 +151,9 @@ input[type=range]{flex:1;accent-color:var(--hana)}
 body.tab-yt>*:not(#topbar):not(#subTabs):not(#ytView):not(#modal):not(#toast){visibility:hidden}
 body.tab-yt #liveBadge,body.tab-yt #reachNow{display:none}
 #ytBadge{display:none}body.tab-yt #ytBadge{display:inline-flex}
+.ygen{width:100%;border-collapse:collapse;font-size:12px;margin:2px 0 4px}.ygen th,.ygen td{padding:4px 8px;border-bottom:1px solid #e6ecea;text-align:left}.ygen th{color:#667;font-weight:600}
+.ygen td:first-child{width:44px;color:#889}.ygen td.on{color:#008485;font-weight:700}.ygen td.no{color:#b5524a}
+
 .ystep{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:0 0 12px}
 .ystep>div{position:relative;background:#f3f8f7;border-radius:10px;padding:12px 12px 11px}
 .ystep>div:not(:last-child):after{content:'';position:absolute;right:-8px;top:50%;border:5px solid transparent;border-left:6px solid #8cc;transform:translateY(-50%)}
@@ -1215,7 +1218,25 @@ function about(){ const m=document.getElementById('modal'); m.querySelector('.ca
   <li>어제 뜬 영상이 아니라 <b>지금 뜨는 영상</b>이 올라옵니다. 이미 식은 영상은 순위가 내려갑니다.</li>
   <li>교체는 3시간마다, 한 번 들어간 영상은 12시간 유지. 같은 채널은 2개까지.</li></ul>
   <details class="ysrc"><summary>자세한 기준과 데이터 출처</summary>
-  <ul><li>장르: 영화·애니메이션, 스포츠, 게임, 인물·블로그, 코미디, 엔터테인먼트, 교육 (4분 이상 영상)</li>
+  <h4 style="margin:8px 0 4px">유튜브 장르(카테고리) 15개와 사용 여부</h4>
+  <table class="ygen"><tr><th>번호</th><th>장르</th><th>사용</th></tr>
+  <tr><td>1</td><td>영화·애니메이션</td><td class="on">검색</td></tr>
+  <tr><td>2</td><td>자동차·교통</td><td>미사용</td></tr>
+  <tr><td>10</td><td>음악</td><td class="no">제외 (틀어 놓는 영상)</td></tr>
+  <tr><td>15</td><td>반려동물·동물</td><td>미사용</td></tr>
+  <tr><td>17</td><td>스포츠</td><td class="on">검색</td></tr>
+  <tr><td>19</td><td>여행·이벤트</td><td>미사용</td></tr>
+  <tr><td>20</td><td>게임</td><td class="on">검색</td></tr>
+  <tr><td>22</td><td>인물·블로그</td><td class="on">검색</td></tr>
+  <tr><td>23</td><td>코미디</td><td class="on">검색</td></tr>
+  <tr><td>24</td><td>엔터테인먼트</td><td class="on">검색</td></tr>
+  <tr><td>25</td><td>뉴스·정치</td><td class="no">제외 (브랜드 안전)</td></tr>
+  <tr><td>26</td><td>노하우·스타일</td><td>미사용</td></tr>
+  <tr><td>27</td><td>교육</td><td class="on">검색</td></tr>
+  <tr><td>28</td><td>과학기술</td><td>미사용</td></tr>
+  <tr><td>29</td><td>비영리·사회운동</td><td>미사용</td></tr></table>
+  <p class="muted" style="margin:4px 0 6px">장르는 영상을 올린 사람이 고르는 값입니다. 검색은 키워드 없이 '장르 번호 + 최근 48시간 + 한국 + 4분 이상 + 조회수 순' 조건으로만 합니다.</p>
+  <ul>
   <li>제외: 뉴스·정치, 사건·사고 등 민감어, 선정적인 제목, 직접 지정한 영상·채널, 라이브, 아동용, 3분 이하, 게시 7일 초과, 한국어 아님, 음악·뮤직비디오·플레이리스트·ASMR·라디오</li>
   <li>유튜브의 통합 '인기 급상승' 목록은 2025년 7월에 없어져, 공식 API로 후보를 모으고 순위는 직접 계산합니다.</li></ul>
   <table class="dsrc"><tr><th>데이터</th><th>출처</th><th>범위·기준</th><th>갱신</th><th>쓰임</th></tr>
