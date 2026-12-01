@@ -224,6 +224,9 @@ def gmutate(ads, ops, validate):
 
 # ---------------------------------------------------------------- 실행
 def main():
+    # 2026-12-01 디맨드젠 fleet 중단 — VRC + Google Ads 스크립트 방식으로 전환 예정. ads/FLEET_OFF 파일을 지우면 다시 동작
+    if os.path.exists(os.path.join(os.path.dirname(__file__), 'FLEET_OFF')):
+        print('fleet 꺼짐 (ads/FLEET_OFF)'); return
     validate = 'validate' in sys.argv
     live = env('GADS_LIVE') == '1'
     serve = env('GADS_SERVE') == '1'

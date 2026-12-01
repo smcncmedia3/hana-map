@@ -1,0 +1,192 @@
+"""유튜브 인기 영상 수집 → 사이트(data/yt_trending.json)·구글애즈 스크립트용 목록(data/yt_targets.json)
+
+YouTube Data API v3(공식)만 사용. 키는 저장소 Secret YT_API_KEY (없으면 아무것도 하지 않음)
+ 매시간  : 후보 풀(data/yt_pool.json)의 조회수를 다시 읽어 '직전 수집 대비 시간당 증가'를 계산
+ 3시간마다: 새 후보 찾기(장르별 최근 48시간 업로드 조회수 상위 + 인기 차트) + 게재위치 대상 30개 교체
+ 대상 교체 규칙: 안전 필터 통과 · 증가 속도 순 · 채널당 2개 · 한 번 들어가면 최소 12시간 유지(필터에 걸리면 즉시 제외)
+ 할당량(기본 하루 10,000): 찾기 1회 ≈ 1,010 (search 100 × 10장르 + 차트) × 8회 + 조회수 읽기 ≈ 300 → 약 8,400
+"""
+import json, os, re, sys, time, urllib.parse, urllib.request, urllib.error
+from datetime import datetime, timezone, timedelta
+
+API = 'https://www.googleapis.com/youtube/v3/'
+POOL, SITE, TARGETS = 'data/yt_pool.json', 'data/yt_trending.json', 'data/yt_targets.json'
+CATS = [1, 10, 17, 20, 22, 23, 24, 26, 27, 28]          # 뉴스(25)는 찾지 않음
+SLOTS = [1, 4, 7, 10, 13, 16, 19, 22]                   # 게재위치 교체 시각(KST)
+N_TARGET, PER_CHANNEL, MIN_HOLD_H, MAX_AGE_H, FRESH_H = 30, 2, 12, 168, 48
+BAD = re.compile('사고|사망|숨진|숨져|살인|살해|폭행|성범죄|성폭|마약|자살|극단적|전쟁|폭격|테러|참사|화재|도박|카지노|19금|탄핵|대통령|국회|여당|야당|민주당|국민의힘'
+                 '|선거|검찰|구속|재판|피의자|논란|폭로|저격|혐오|코인|비트코인|리딩방|대출|불륜|바람난|외도|충격|경악')
+HANGUL = re.compile('[가-힣]')
+KST = timezone(timedelta(hours=9))
+
+
+def api(path, **params):
+    params['key'] = os.environ['YT_API_KEY']
+    url = API + path + '?' + urllib.parse.urlencode(params)
+    try:
+        with urllib.request.urlopen(url, timeout=30) as r:
+            return json.load(r)
+    except urllib.error.HTTPError as e:
+        body = e.read().decode('utf-8', 'replace')[:300].replace(os.environ['YT_API_KEY'], '***')
+        raise RuntimeError(f'{path} {e.code} {body}')
+
+
+def load(p, d):
+    try:
+        return json.load(open(p, encoding='utf-8'))
+    except Exception:
+        return d
+
+
+def save(p, o):
+    json.dump(o, open(p, 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':'))
+
+
+def iso(ts):
+    return datetime.fromtimestamp(ts, timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ')
+
+
+def parse_ts(s):
+    return datetime.fromisoformat(s.replace('Z', '+00:00')).timestamp()
+
+
+def dur(s):
+    m = re.fullmatch(r'P(?:(\d+)D)?T?(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?', s or '')
+    if not m: return 0
+    d, h, mi, se = (int(x or 0) for x in m.groups())
+    return ((d * 24 + h) * 60 + mi) * 60 + se
+
+
+def discover(now, log):
+    ids = set()
+    after = iso(now - FRESH_H * 3600)
+    for c in [None] + CATS:
+        try:
+            kw = dict(part='id', chart='mostPopular', regionCode='KR', maxResults=50)
+            if c: kw['videoCategoryId'] = c
+            ids |= {i['id'] for i in api('videos', **kw).get('items', [])}
+        except RuntimeError as e:
+            log.setdefault('chart_skipped', []).append(c)      # 차트가 없는 장르
+    for c in CATS:
+        try:
+            r = api('search', part='id', type='video', order='viewCount', regionCode='KR', relevanceLanguage='ko',
+                    publishedAfter=after, videoCategoryId=c, maxResults=50)
+            ids |= {i['id']['videoId'] for i in r.get('items', []) if i.get('id', {}).get('videoId')}
+        except RuntimeError as e:
+            log.setdefault('search_errors', []).append(str(e)[:200])
+    return ids
+
+
+def refresh(pool, ids, now):
+    ids = list(ids)
+    seen = set()
+    for i in range(0, len(ids), 50):
+        r = api('videos', part='snippet,contentDetails,statistics,status,liveStreamingDetails', id=','.join(ids[i:i + 50]), maxResults=50)
+        for it in r.get('items', []):
+            sn, st = it['snippet'], it.get('statistics', {})
+            if 'viewCount' not in st: continue
+            v = pool.setdefault(it['id'], {'first': now, 'hist': []})
+            v.update(t=sn.get('title', ''), ch=sn.get('channelTitle', ''), cid=sn.get('channelId', ''), c=int(sn.get('categoryId') or 0),
+                     pub=parse_ts(sn['publishedAt']), len=dur(it.get('contentDetails', {}).get('duration')),
+                     live=sn.get('liveBroadcastContent', 'none') != 'none' or 'liveStreamingDetails' in it,
+                     kids=bool(it.get('status', {}).get('madeForKids')),
+                     lang=(sn.get('defaultAudioLanguage') or sn.get('defaultLanguage') or '')[:2])
+            v['hist'] = (v['hist'] + [[now, int(st['viewCount'])]])[-6:]
+            seen.add(it['id'])
+    for i in ids:                                               # 삭제·비공개된 영상
+        if i not in seen: pool.pop(i, None)
+
+
+def why(v, now):
+    w = []
+    if v['c'] == 25: w.append('news')
+    if BAD.search(v['t']): w.append('word')
+    if v['live']: w.append('live')
+    if v['kids']: w.append('kids')
+    if v['len'] < 60: w.append('short')
+    if (now - v['pub']) / 3600 > MAX_AGE_H: w.append('old')
+    if v['lang'] != 'ko' and not HANGUL.search(v['t'] + v['ch']): w.append('lang')
+    return w
+
+
+def growth(v, now, boot=False):
+    """직전 수집(20분~3시간 전 중 1시간 전에 가장 가까운 것) 대비 시간당 조회수 증가. 없으면 게시 6시간 이내만 평균으로 대신"""
+    cur = v['hist'][-1][1]
+    prev = [h for h in v['hist'][:-1] if 1200 <= now - h[0] <= 3 * 3600 + 600]
+    if prev:
+        p = min(prev, key=lambda h: abs(now - h[0] - 3600))
+        return max(0, (cur - p[1]) / ((now - p[0]) / 3600)), round((now - p[0]) / 60)
+    age = (now - v['pub']) / 3600
+    if age <= 6 or boot: return cur / max(age, 0.5), 0
+    return None, 0
+
+
+def main():
+    if not os.environ.get('YT_API_KEY'):
+        print('YT_API_KEY 없음 → 건너뜀'); return
+    now = time.time()
+    hour = datetime.fromtimestamp(now + 1800, KST).hour       # 매시 50분쯤 실행 → 다가오는 정시 기준
+    st = load(POOL, {'videos': {}, 'last_discovery': 0})
+    pool, log = st['videos'], {}
+    tg = load(TARGETS, {'ids': [], 'entered': {}, 'updated': None})
+    slot = hour in SLOTS or not tg['ids']
+    if slot and now - st.get('last_discovery', 0) > 2 * 3600 or not pool:
+        new = discover(now, log) - set(pool)
+        for i in new: pool[i] = {'first': now, 'hist': []}
+        st['last_discovery'] = now
+        log['discovered'] = len(new)
+    refresh(pool, list(pool), now)
+    for i in [i for i, v in pool.items() if 'pub' not in v or (now - v['pub']) / 3600 > MAX_AGE_H + 24]: pool.pop(i)
+
+    ok = {i: v for i, v in pool.items() if not why(v, now)}
+    boot = sum(1 for v in ok.values() if growth(v, now)[1]) < N_TARGET      # 첫 실행: 비교할 직전 수집이 없어 게시 후 평균 속도로 대신
+    ex, rank, win = {}, [], []
+    for i, v in pool.items():
+        w = why(v, now)
+        if w:
+            for k in w: ex[k] = ex.get(k, 0) + 1
+            continue
+        g, m = growth(v, now, boot)
+        if g is None: continue
+        if m: win.append(m)
+        rank.append((g, i))
+    rank.sort(reverse=True)
+    gmap = {i: g for g, i in rank}
+    passed = len(ok)
+
+    changes = None
+    if slot:
+        old = [i for i in tg['ids']]
+        keep = [i for i in old if i in gmap and (now - tg['entered'].get(i, 0)) / 3600 < MIN_HOLD_H]        # 최소 유지
+        order = keep + [i for _, i in rank if i not in keep]
+        ids, per, capped = [], {}, 0
+        for i in order:
+            c = pool[i]['cid']
+            if per.get(c, 0) >= PER_CHANNEL: capped += 1; continue
+            per[c] = per.get(c, 0) + 1; ids.append(i)
+            if len(ids) >= N_TARGET: break
+        ex['chan'] = capped
+        changes = {'add': len(set(ids) - set(old)), 'remove': len(set(old) - set(ids))} if old else None
+        tg = {'updated': iso(now), 'ids': ids, 'entered': {i: tg['entered'].get(i, 0 if boot else now) for i in ids},
+              'urls': ['https://www.youtube.com/watch?v=' + i for i in ids], 'changes': changes, 'ex_chan': capped}
+        save(TARGETS, tg)
+    else:
+        tg['ids'] = [i for i in tg['ids'] if i in gmap]          # 필터에 걸린 영상은 교체 시각을 기다리지 않고 제외
+        tg['urls'] = ['https://www.youtube.com/watch?v=' + i for i in tg['ids']]
+        tg['entered'] = {i: tg['entered'].get(i, now) for i in tg['ids']}
+        changes = tg.get('changes'); ex['chan'] = tg.get('ex_chan', 0)
+        save(TARGETS, tg)
+
+    vids = sorted(tg['ids'], key=lambda i: -gmap[i])
+    last = parse_ts(tg['updated']) if tg.get('updated') else now
+    site = {'collected': iso(now), 'window_min': round(sorted(win)[len(win) // 2]) if win else 0, 'max_age_days': MAX_AGE_H // 24,
+            'stats': {'candidates': len(pool), 'passed': passed}, 'excluded': sorted(([k, n] for k, n in ex.items() if n), key=lambda x: -x[1]),
+            'changes': changes, 'ads': load(SITE, {}).get('ads') or {'status': 'pending'},
+            'videos': [{'id': i, 't': pool[i]['t'], 'ch': pool[i]['ch'], 'c': pool[i]['c'], 'v': pool[i]['hist'][-1][1], 'g': round(gmap[i]),
+                        'h': round((now - pool[i]['pub']) / 3600), 'st': 'new' if tg['entered'].get(i, 0) >= last - 60 and changes else 'keep'} for i in vids]}
+    save(SITE, site); save(POOL, st)
+    print(json.dumps({'pool': len(pool), 'passed': passed, 'ranked': len(rank), 'targets': len(vids), 'slot': slot, 'changes': changes, **log}, ensure_ascii=False))
+
+
+if __name__ == '__main__':
+    main()
