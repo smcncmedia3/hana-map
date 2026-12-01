@@ -4,7 +4,7 @@ YouTube Data API v3(공식)만 사용. 키는 저장소 Secret YT_API_KEY (없�
  매시간  : 후보 풀(data/yt_pool.json)의 조회수를 다시 읽어 '직전 수집 대비 시간당 증가'를 계산
  3시간마다: 새 후보 찾기(장르별 최근 48시간 업로드 중 4분 이상 영상 조회수 상위 + 인기 차트) + 게재위치 대상 30개 교체
  대상 교체 규칙: 안전 필터 통과 · 증가 속도 순 · 채널당 2개 · 한 번 들어가면 최소 12시간 유지(필터에 걸리면 즉시 제외)
- 할당량(기본 하루 10,000): search 100 × (7장르 × 8회 + 긴 영상 4장르 × 4회) = 7,200 + 조회수 읽기·차트 ≈ 400 → 약 7,600
+ 할당량(기본 하루 10,000): search 100 × (7장르 × 8회 + 추가 4장르 × 4회 + 긴 영상 4장르 × 4회) = 8,800 + 조회수 읽기·차트 ≈ 500 → 약 9,300
 """
 import json, os, re, sys, time, urllib.parse, urllib.request, urllib.error
 from datetime import datetime, timezone, timedelta
@@ -13,6 +13,7 @@ API = 'https://www.googleapis.com/youtube/v3/'
 POOL, SITE, TARGETS = 'data/yt_pool.json', 'data/yt_trending.json', 'data/yt_targets.json'
 CATS = [1, 17, 20, 22, 23, 24, 27]                      # 4~20분 영상을 찾는 장르. 뉴스(25)·음악(10)은 찾지 않음
 CATS_LONG = [17, 20, 22, 24]                            # 20분 넘는 영상도 찾는 장르(6시간마다)
+CATS_EXTRA = [2, 19, 26, 28]                            # 자동차·교통, 여행·이벤트, 노하우·스타일, 과학기술 (4~20분, 6시간마다 — 하루 한도 때문)
 PERMANENT = {'news', 'bg', 'live', 'kids', 'short', 'lang', 'adult', 'block'}   # 바뀌지 않는 제외 사유 → 조회수를 다시 읽지 않음
 SLOTS = [1, 4, 7, 10, 13, 16, 19, 22]                   # 게재위치 교체 시각(KST)
 N_TARGET, PER_CHANNEL, MIN_HOLD_H, MAX_AGE_H, FRESH_H = 30, 2, 12, 168, 48
@@ -91,7 +92,7 @@ def discover(now, log, with_long):
             ids |= {i['id'] for i in api('videos', **kw).get('items', [])}
         except RuntimeError as e:
             log.setdefault('chart_skipped', []).append(c)      # 차트가 없는 장르
-    for d, cats in [('medium', CATS)] + ([('long', CATS_LONG)] if with_long else []):
+    for d, cats in [('medium', CATS + (CATS_EXTRA if with_long else []))] + ([('long', CATS_LONG)] if with_long else []):
         for c in cats:
             try:
                 r = api('search', part='id', type='video', order='viewCount', regionCode='KR', relevanceLanguage='ko',
@@ -160,8 +161,8 @@ def main():
     tg = load(TARGETS, {'ids': [], 'entered': {}, 'updated': None})
     since = now - parse_ts(tg['updated']) if tg.get('updated') else 1e9
     slot = (hour in SLOTS and since > 2 * 3600) or not tg['ids'] or bool(tg.get('boot'))   # 첫 목록(평균 속도 기준)은 실제 증가량이 잡히는 다음 실행에서 바로 다시 뽑음
-    redo = st.get('ver') != 2                                  # 찾는 방식이 바뀌면 한 번 새로 찾음
-    st['ver'] = 2
+    redo = st.get('ver') != 3                                  # 찾는 방식이 바뀌면 한 번 새로 찾음
+    st['ver'] = 3
     if slot and now - st.get('last_discovery', 0) > 2 * 3600 or not pool or redo:
         new = discover(now, log, with_long=hour in SLOTS[::2] or not pool or redo) - set(pool)
         for i in new: pool[i] = {'first': now, 'hist': []}
