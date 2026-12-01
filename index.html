@@ -1158,7 +1158,7 @@ compute(); refreshLive();
 (function(){
 const CAT={1:['영화·애니','#d68a1f'],2:['자동차','#6b7f7a'],10:['음악','#7b5cd6'],15:['동물','#8a9a3a'],17:['스포츠','#1f8bd6'],19:['여행','#2a9d8f'],20:['게임','#2bb39a'],
   22:['인물·블로그','#e07a3c'],23:['코미디','#c9547c'],24:['엔터테인먼트','#e0567a'],25:['뉴스','#5a6f6a'],26:['노하우·스타일','#b0763c'],27:['교육','#5a8f3a'],28:['과학기술','#4a7bd0']};
-const EX={news:'뉴스·정치 카테고리',old:'게시 7일 초과',live:'라이브',word:'민감어(사건·정치·불륜 등)',lang:'한국어 콘텐츠 아님',short:'3분 이하(쇼츠 포함)',chan:'채널당 2개 초과',kids:'아동용',audio:'음원(정지 화면)',bg:'음악·틀어 놓는 영상',slow:'증가 미미',ads:'광고 게재 불가'};
+const EX={adult:'선정적인 제목',block:'직접 제외',news:'뉴스·정치 카테고리',old:'게시 7일 초과',live:'라이브',word:'민감어(사건·정치·불륜 등)',lang:'한국어 콘텐츠 아님',short:'3분 이하(쇼츠 포함)',chan:'채널당 2개 초과',kids:'아동용',audio:'음원(정지 화면)',bg:'음악·틀어 놓는 영상',slow:'증가 미미',ads:'광고 게재 불가'};
 const SLOT=[1,4,7,10,13,16,19,22];
 const view=document.getElementById('ytView'), tabs=document.getElementById('subTabs'), aboutBtn=document.getElementById('aboutBtn');
 const esc=t=>String(t==null?'':t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -1209,14 +1209,14 @@ setInterval(()=>{ if(document.body.classList.contains('tab-yt')) load(); },60e3)
 function about(){ const m=document.getElementById('modal'); m.querySelector('.card').innerHTML=`<h2>인기 영상은 이렇게 고릅니다</h2>
   <p class="muted" style="margin:6px 0 12px;line-height:1.55">유튜브 전체 순위는 공개되지 않습니다. 그래서 인기 영상 후보를 넓게 모은 뒤, <b>지금 조회수가 가장 빨리 오르는 영상</b>을 직접 재서 고릅니다.</p>
   <div class="ystep"><div><b>1</b><h5>모으기</h5><p>최근 이틀 올라온 영상 중<br>장르별 조회수 상위 50개<br><span>3시간마다 · 약 1,200개</span></p></div>
-  <div><b>2</b><h5>거르기</h5><p>뉴스·민감한 영상, 쇼츠,<br>음악처럼 틀어 놓는 영상 제외<br><span>약 130개 남음</span></p></div>
+  <div><b>2</b><h5>거르기</h5><p>뉴스·민감·선정적 영상, 쇼츠,<br>음악처럼 틀어 놓는 영상 제외<br><span>약 130개 남음</span></p></div>
   <div><b>3</b><h5>고르기</h5><p>1시간 동안 늘어난<br>조회수가 많은 순<br><span>상위 30개</span></p></div></div>
   <ul class="ytip"><li>30개 영상 주소를 구글애즈 게재위치로 넣어, 그 영상에만 광고가 나갑니다.</li>
   <li>어제 뜬 영상이 아니라 <b>지금 뜨는 영상</b>이 올라옵니다. 이미 식은 영상은 순위가 내려갑니다.</li>
   <li>교체는 3시간마다, 한 번 들어간 영상은 12시간 유지. 같은 채널은 2개까지.</li></ul>
   <details class="ysrc"><summary>자세한 기준과 데이터 출처</summary>
   <ul><li>장르: 영화·애니메이션, 스포츠, 게임, 인물·블로그, 코미디, 엔터테인먼트, 교육 (4분 이상 영상)</li>
-  <li>제외: 뉴스·정치, 사건·사고 등 민감어, 라이브, 아동용, 3분 이하, 게시 7일 초과, 한국어 아님, 음악·뮤직비디오·플레이리스트·ASMR·라디오</li>
+  <li>제외: 뉴스·정치, 사건·사고 등 민감어, 선정적인 제목, 직접 지정한 영상·채널, 라이브, 아동용, 3분 이하, 게시 7일 초과, 한국어 아님, 음악·뮤직비디오·플레이리스트·ASMR·라디오</li>
   <li>유튜브의 통합 '인기 급상승' 목록은 2025년 7월에 없어져, 공식 API로 후보를 모으고 순위는 직접 계산합니다.</li></ul>
   <table class="dsrc"><tr><th>데이터</th><th>출처</th><th>범위·기준</th><th>갱신</th><th>쓰임</th></tr>
   <tr class="g"><td colspan="5">후보 영상</td></tr>
