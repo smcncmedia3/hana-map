@@ -1,0 +1,32 @@
+name: hana-map 유튜브 인기 영상 수집
+on:
+  schedule:
+    - cron: '50 * * * *'   # 매시 50분 수집 → 교체 시각(01·04·…·22시) 직전에 목록 확정
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: hana-yt
+  cancel-in-progress: false
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      TZ: Asia/Seoul
+      YT_API_KEY: ${{ secrets.YT_API_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: 수집
+        run: python ads/yt_collect.py
+      - name: 기록 커밋
+        run: |
+          for f in data/yt_trending.json data/yt_targets.json data/yt_pool.json; do if [ -f "$f" ]; then git add "$f"; fi; done
+          if git diff --cached --quiet; then echo "no change"; exit 0; fi
+          git config user.name "hana-map-bot"
+          git config user.email "hana-map-bot@users.noreply.github.com"
+          git commit -q -m "hana-map: 유튜브 인기 영상 $(date '+%m/%d %H:%M')"
+          for i in 1 2 3; do git pull --rebase -q origin main && git push -q origin HEAD:main && break; sleep 5; done
