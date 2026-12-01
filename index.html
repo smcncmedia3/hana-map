@@ -1135,7 +1135,7 @@ compute(); refreshLive();
 (function(){
 const CAT={1:['영화·애니','#d68a1f'],2:['자동차','#6b7f7a'],10:['음악','#7b5cd6'],15:['동물','#8a9a3a'],17:['스포츠','#1f8bd6'],19:['여행','#2a9d8f'],20:['게임','#2bb39a'],
   22:['인물·블로그','#e07a3c'],23:['코미디','#c9547c'],24:['엔터테인먼트','#e0567a'],25:['뉴스','#5a6f6a'],26:['노하우·스타일','#b0763c'],27:['교육','#5a8f3a'],28:['과학기술','#4a7bd0']};
-const EX={news:'뉴스·정치 카테고리',old:'게시 7일 초과',live:'라이브',word:'민감어(사건·정치·불륜 등)',lang:'한국어 콘텐츠 아님',short:'60초 미만',chan:'채널당 2개 초과',kids:'아동용',audio:'음원(정지 화면)',bg:'음악·틀어 놓는 영상',slow:'증가 미미',ads:'광고 게재 불가'};
+const EX={news:'뉴스·정치 카테고리',old:'게시 7일 초과',live:'라이브',word:'민감어(사건·정치·불륜 등)',lang:'한국어 콘텐츠 아님',short:'3분 이하(쇼츠 포함)',chan:'채널당 2개 초과',kids:'아동용',audio:'음원(정지 화면)',bg:'음악·틀어 놓는 영상',slow:'증가 미미',ads:'광고 게재 불가'};
 const SLOT=[1,4,7,10,13,16,19,22];
 const view=document.getElementById('ytView'), tabs=document.getElementById('subTabs'), aboutBtn=document.getElementById('aboutBtn');
 const esc=t=>String(t==null?'':t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -1184,7 +1184,7 @@ window.addEventListener('hashchange',()=>show(location.hash==='#youtube'?'yt':'m
 setInterval(()=>{ if(document.body.classList.contains('tab-yt')) load(); },60e3);
 function about(){ const m=document.getElementById('modal'); m.querySelector('.card').innerHTML=`<h2>인기 영상은 이렇게 고릅니다</h2>
   <p class="muted" style="margin:6px 0 10px">지금 조회수가 가장 빠르게 늘고 있는 영상에만 광고가 나가도록, 영상 주소를 구글애즈 게재위치로 직접 지정합니다. 연령 조건은 두지 않습니다.</p>
-  <h4>고르는 순서</h4><ul><li>후보: 유튜브 인기 급상승 차트와 장르별 최근 업로드 중 조회수 상위 영상</li><li>제외: 뉴스·정치, 사건·사고 등 민감어, 라이브, 아동용, 60초 미만, 게시 7일 초과, 한국어가 아닌 콘텐츠</li>
+  <h4>고르는 순서</h4><ul><li>후보: 유튜브 인기 급상승 차트와 장르별 최근 이틀 업로드 중 조회수 상위 영상(4분 이상)</li><li>제외: 뉴스·정치, 사건·사고 등 민감어, 라이브, 아동용, 3분 이하(쇼츠), 게시 7일 초과, 한국어가 아닌 콘텐츠</li>
   <li>제외: 틀어만 놓고 화면은 잘 보지 않는 영상 — 음악·뮤직비디오·음원, 플레이리스트, ASMR·수면·공부용, 라디오·팟캐스트</li>
   <li>순위: 직전 수집과 비교한 조회수 증가 속도(시간당 조회)</li><li>같은 채널은 2개까지, 위에서부터 30개</li></ul>
   <h4>교체 주기</h4><ul><li>수집은 매시간, 구글애즈 게재위치 교체는 3시간마다 (01·04·07·10·13·16·19·22시)</li><li>한 번 들어간 영상은 최소 12시간 유지</li></ul>
