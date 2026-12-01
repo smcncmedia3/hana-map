@@ -2,6 +2,9 @@ name: hana-map 유튜브 인기 영상 수집
 on:
   schedule:
     - cron: '50 * * * *'   # 매시 50분 수집 → 교체 시각(01·04·…·22시) 직전에 목록 확정
+  push:
+    branches: [main]
+    paths: ['ads/yt_collect.py']   # 수집기를 고쳐 올리면 바로 한 번 실행
   workflow_dispatch:
 permissions:
   contents: write
