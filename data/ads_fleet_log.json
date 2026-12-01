@@ -1,12 +1,15 @@
 {
- "time": "2026-12-01 08:00",
+ "time": "2026-12-01 10:00",
  "mode": "live",
  "serve": false,
  "types_on": [
-  "하나 시니어 라운지"
+  "하나 시니어 라운지",
+  "백화점·대형마트",
+  "주요 공원",
+  "노인교실"
  ],
- "index_now": 1.0567,
- "reach_now": 52252,
+ "index_now": 0.8817,
+ "reach_now": 2370929,
  "cap_per_campaign": 250,
  "pois": {
   "상급·종합병원": 383,
@@ -35,16 +38,19 @@
   "등산로 입구": 8,
   "하나 시니어 라운지": 1
  },
- "ops_before": 1629,
+ "ops_before": 1658,
  "budget": {
   "base_won": 10000,
-  "factor": 1.057,
-  "today_rate_won": 10567,
+  "factor": 0.882,
+  "today_rate_won": 8817,
   "by_type": {
-   "하나 시니어 라운지": 10567
+   "하나 시니어 라운지": 159,
+   "백화점·대형마트": 4541,
+   "주요 공원": 1998,
+   "노인교실": 2116
   }
  },
- "control_ops": 29,
+ "control_ops": 6,
  "radius_plan": {
   "remove": 0,
   "add_existing": 0,
@@ -57,5 +63,5 @@
   "created": []
  },
  "radius_left": 0,
- "ops_used_today": 1658
+ "ops_used_today": 1664
 }
