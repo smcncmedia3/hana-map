@@ -2,16 +2,18 @@
 
 YouTube Data API v3(공식)만 사용. 키는 저장소 Secret YT_API_KEY (없으면 아무것도 하지 않음)
  매시간  : 후보 풀(data/yt_pool.json)의 조회수를 다시 읽어 '직전 수집 대비 시간당 증가'를 계산
- 3시간마다: 새 후보 찾기(장르별 최근 48시간 업로드 조회수 상위 + 인기 차트) + 게재위치 대상 30개 교체
+ 3시간마다: 새 후보 찾기(장르별 최근 48시간 업로드 중 4분 이상 영상 조회수 상위 + 인기 차트) + 게재위치 대상 30개 교체
  대상 교체 규칙: 안전 필터 통과 · 증가 속도 순 · 채널당 2개 · 한 번 들어가면 최소 12시간 유지(필터에 걸리면 즉시 제외)
- 할당량(기본 하루 10,000): 찾기 1회 ≈ 910 (search 100 × 9장르 + 차트) × 8회 + 조회수 읽기 ≈ 300 → 약 7,600
+ 할당량(기본 하루 10,000): search 100 × (7장르 × 8회 + 긴 영상 4장르 × 4회) = 7,200 + 조회수 읽기·차트 ≈ 400 → 약 7,600
 """
 import json, os, re, sys, time, urllib.parse, urllib.request, urllib.error
 from datetime import datetime, timezone, timedelta
 
 API = 'https://www.googleapis.com/youtube/v3/'
 POOL, SITE, TARGETS = 'data/yt_pool.json', 'data/yt_trending.json', 'data/yt_targets.json'
-CATS = [1, 17, 20, 22, 23, 24, 26, 27, 28]              # 뉴스(25)·음악(10)은 찾지 않음
+CATS = [1, 17, 20, 22, 23, 24, 27]                      # 4~20분 영상을 찾는 장르. 뉴스(25)·음악(10)은 찾지 않음
+CATS_LONG = [17, 20, 22, 24]                            # 20분 넘는 영상도 찾는 장르(6시간마다)
+PERMANENT = {'news', 'bg', 'live', 'kids', 'short', 'lang'}   # 바뀌지 않는 제외 사유 → 조회수를 다시 읽지 않음
 SLOTS = [1, 4, 7, 10, 13, 16, 19, 22]                   # 게재위치 교체 시각(KST)
 N_TARGET, PER_CHANNEL, MIN_HOLD_H, MAX_AGE_H, FRESH_H = 30, 2, 12, 168, 48
 BAD = re.compile('사고|사망|숨진|숨져|살인|살해|폭행|성범죄|성폭|마약|자살|극단적|전쟁|폭격|테러|참사|화재|도박|카지노|19금|탄핵|대통령|국회|여당|야당|민주당|국민의힘'
@@ -62,23 +64,25 @@ def dur(s):
     return ((d * 24 + h) * 60 + mi) * 60 + se
 
 
-def discover(now, log):
+def discover(now, log, with_long):
+    """쇼츠가 조회수 상위를 다 차지하므로 길이 조건(4~20분, 20분 초과)을 걸어 찾음 → 4분 미만 영상은 인기 차트로만 들어옴"""
     ids = set()
     after = iso(now - FRESH_H * 3600)
-    for c in [None] + CATS:
+    for c in [None, 1, 20]:
         try:
             kw = dict(part='id', chart='mostPopular', regionCode='KR', maxResults=50)
             if c: kw['videoCategoryId'] = c
             ids |= {i['id'] for i in api('videos', **kw).get('items', [])}
         except RuntimeError as e:
             log.setdefault('chart_skipped', []).append(c)      # 차트가 없는 장르
-    for c in CATS:
-        try:
-            r = api('search', part='id', type='video', order='viewCount', regionCode='KR', relevanceLanguage='ko',
-                    publishedAfter=after, videoCategoryId=c, maxResults=50)
-            ids |= {i['id']['videoId'] for i in r.get('items', []) if i.get('id', {}).get('videoId')}
-        except RuntimeError as e:
-            log.setdefault('search_errors', []).append(str(e)[:200])
+    for d, cats in [('medium', CATS)] + ([('long', CATS_LONG)] if with_long else []):
+        for c in cats:
+            try:
+                r = api('search', part='id', type='video', order='viewCount', regionCode='KR', relevanceLanguage='ko',
+                        publishedAfter=after, videoCategoryId=c, videoDuration=d, maxResults=50)
+                ids |= {i['id']['videoId'] for i in r.get('items', []) if i.get('id', {}).get('videoId')}
+            except RuntimeError as e:
+                log.setdefault('search_errors', []).append(str(e)[:200])
     return ids
 
 
@@ -109,7 +113,7 @@ def why(v, now):
     if v['live']: w.append('live')
     if v['kids']: w.append('kids')
     if v['c'] == 10 or v['ch'].endswith(' - Topic') or BG.search(v['t']): w.append('bg')
-    if v['len'] < 60: w.append('short')
+    if v['len'] <= 180: w.append('short')                     # 3분 이하 = 쇼츠 가능 길이
     if (now - v['pub']) / 3600 > MAX_AGE_H: w.append('old')
     if v['lang'] != 'ko' and not HANGUL.search(v['t'] + v['ch']): w.append('lang')
     return w
@@ -136,12 +140,14 @@ def main():
     pool, log = st['videos'], {}
     tg = load(TARGETS, {'ids': [], 'entered': {}, 'updated': None})
     slot = hour in SLOTS or not tg['ids'] or bool(tg.get('boot'))   # 첫 목록(평균 속도 기준)은 실제 증가량이 잡히는 다음 실행에서 바로 다시 뽑음
-    if slot and now - st.get('last_discovery', 0) > 2 * 3600 or not pool:
-        new = discover(now, log) - set(pool)
+    redo = st.get('ver') != 2                                  # 찾는 방식이 바뀌면 한 번 새로 찾음
+    st['ver'] = 2
+    if slot and now - st.get('last_discovery', 0) > 2 * 3600 or not pool or redo:
+        new = discover(now, log, with_long=hour in SLOTS[::2] or not pool or redo) - set(pool)
         for i in new: pool[i] = {'first': now, 'hist': []}
         st['last_discovery'] = now
         log['discovered'] = len(new)
-    refresh(pool, list(pool), now)
+    refresh(pool, [i for i, v in pool.items() if not v.get('x')], now)
     for i in [i for i, v in pool.items() if 'pub' not in v or (now - v['pub']) / 3600 > MAX_AGE_H + 24]: pool.pop(i)
 
     ok = {i: v for i, v in pool.items() if not why(v, now)}
@@ -151,6 +157,7 @@ def main():
         w = why(v, now)
         if w:
             for k in w: ex[k] = ex.get(k, 0) + 1
+            if PERMANENT & set(w): v['x'] = 1
             continue
         g, m = growth(v, now, boot)
         if g is None: continue
