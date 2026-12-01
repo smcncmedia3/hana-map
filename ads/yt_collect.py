@@ -17,6 +17,7 @@ N_TARGET, PER_CHANNEL, MIN_HOLD_H, MAX_AGE_H, FRESH_H = 30, 2, 12, 168, 48
 BAD = re.compile('사고|사망|숨진|숨져|살인|살해|폭행|성범죄|성폭|마약|자살|극단적|전쟁|폭격|테러|참사|화재|도박|카지노|19금|탄핵|대통령|국회|여당|야당|민주당|국민의힘'
                  '|선거|검찰|구속|재판|피의자|논란|폭로|저격|혐오|코인|비트코인|리딩방|대출|불륜|바람난|외도|충격|경악')
 HANGUL = re.compile('[가-힣]')
+AUDIO = re.compile(r'official\s*audio|[\(\[]\s*audio\s*[\)\]]|음원', re.I)   # 정지 화면 음원 영상(자동 생성 'OOO - Topic' 채널 포함)은 제외
 KST = timezone(timedelta(hours=9))
 
 
@@ -103,6 +104,7 @@ def why(v, now):
     if BAD.search(v['t']): w.append('word')
     if v['live']: w.append('live')
     if v['kids']: w.append('kids')
+    if v['ch'].endswith(' - Topic') or AUDIO.search(v['t']): w.append('audio')
     if v['len'] < 60: w.append('short')
     if (now - v['pub']) / 3600 > MAX_AGE_H: w.append('old')
     if v['lang'] != 'ko' and not HANGUL.search(v['t'] + v['ch']): w.append('lang')
