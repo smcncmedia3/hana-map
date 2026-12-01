@@ -13,12 +13,28 @@ API = 'https://www.googleapis.com/youtube/v3/'
 POOL, SITE, TARGETS = 'data/yt_pool.json', 'data/yt_trending.json', 'data/yt_targets.json'
 CATS = [1, 17, 20, 22, 23, 24, 27]                      # 4~20분 영상을 찾는 장르. 뉴스(25)·음악(10)은 찾지 않음
 CATS_LONG = [17, 20, 22, 24]                            # 20분 넘는 영상도 찾는 장르(6시간마다)
-PERMANENT = {'news', 'bg', 'live', 'kids', 'short', 'lang'}   # 바뀌지 않는 제외 사유 → 조회수를 다시 읽지 않음
+PERMANENT = {'news', 'bg', 'live', 'kids', 'short', 'lang', 'adult', 'block'}   # 바뀌지 않는 제외 사유 → 조회수를 다시 읽지 않음
 SLOTS = [1, 4, 7, 10, 13, 16, 19, 22]                   # 게재위치 교체 시각(KST)
 N_TARGET, PER_CHANNEL, MIN_HOLD_H, MAX_AGE_H, FRESH_H = 30, 2, 12, 168, 48
 BAD = re.compile('사고|사망|숨진|숨져|살인|살해|폭행|성범죄|성폭|마약|자살|극단적|전쟁|폭격|테러|참사|화재|도박|카지노|19금|탄핵|대통령|국회|여당|야당|민주당|국민의힘'
                  '|선거|검찰|구속|재판|피의자|논란|폭로|저격|혐오|코인|비트코인|리딩방|대출|불륜|바람난|외도|충격|경악')
 HANGUL = re.compile('[가-힣]')
+# 선정적인 제목 (브랜드 안전) — 연애·성적 상황극, 노출 등
+ADULT = re.compile(r'임신|여사친|남사친|자취방|동거|원나잇|키스|스킨십|섹시|노출|비키니|속옷|란제리|수영복|야한|야동|19\s*금|베드신|몸매|글래머|가슴골|엉덩이|첫날\s*밤|모텔'
+                   r'|유혹|헌팅|썸\s*(녀|남|타)|후방\s*주의|\bbj\b|벗(고|은|기|겨)', re.I)
+BLOCK_FILE = 'ads/yt_block.txt'   # 직접 제외: 한 줄에 영상 ID 하나, 또는 '채널: 채널 이름'
+BLOCK = {'ids': set(), 'ch': set()}
+
+
+def load_block():
+    try:
+        for ln in open(BLOCK_FILE, encoding='utf-8'):
+            ln = ln.split('#')[0].strip()
+            if not ln: continue
+            if ln.startswith('채널:'): BLOCK['ch'].add(ln[3:].strip())
+            else: BLOCK['ids'].add(ln)
+    except FileNotFoundError:
+        pass
 # 틀어만 놓고 화면은 안 보는 영상: 음악 카테고리 전체, 뮤직비디오·음원, 플레이리스트·모음, ASMR·수면·공부용, 라디오·팟캐스트·오디오북
 BG = re.compile(r'\bM\s*/?\s*V\b|뮤직\s*비디오|music\s*video|official\s*(video|audio|visualizer)|lyric|가사|[\(\[]\s*audio\s*[\)\]]|음원'
                 r'|playlist|플레이리스트|플리\b|노래\s*모음|모음집|연속\s*(듣기|재생)|광고\s*없는|\d+\s*시간\s*(연속|반복|재생|듣기)'
@@ -110,6 +126,8 @@ def why(v, now):
     w = []
     if v['c'] == 25: w.append('news')
     if BAD.search(v['t']): w.append('word')
+    if ADULT.search(v['t']): w.append('adult')
+    if v.get('id') in BLOCK['ids'] or v['ch'] in BLOCK['ch']: w.append('block')
     if v['live']: w.append('live')
     if v['kids']: w.append('kids')
     if v['c'] == 10 or v['ch'].endswith(' - Topic') or BG.search(v['t']): w.append('bg')
@@ -134,12 +152,14 @@ def growth(v, now, boot=False):
 def main():
     if not os.environ.get('YT_API_KEY'):
         print('YT_API_KEY 없음 → 건너뜀'); return
+    load_block()
     now = time.time()
     hour = datetime.fromtimestamp(now + 1800, KST).hour       # 매시 50분쯤 실행 → 다가오는 정시 기준
     st = load(POOL, {'videos': {}, 'last_discovery': 0})
     pool, log = st['videos'], {}
     tg = load(TARGETS, {'ids': [], 'entered': {}, 'updated': None})
-    slot = hour in SLOTS or not tg['ids'] or bool(tg.get('boot'))   # 첫 목록(평균 속도 기준)은 실제 증가량이 잡히는 다음 실행에서 바로 다시 뽑음
+    since = now - parse_ts(tg['updated']) if tg.get('updated') else 1e9
+    slot = (hour in SLOTS and since > 2 * 3600) or not tg['ids'] or bool(tg.get('boot'))   # 첫 목록(평균 속도 기준)은 실제 증가량이 잡히는 다음 실행에서 바로 다시 뽑음
     redo = st.get('ver') != 2                                  # 찾는 방식이 바뀌면 한 번 새로 찾음
     st['ver'] = 2
     if slot and now - st.get('last_discovery', 0) > 2 * 3600 or not pool or redo:
@@ -150,6 +170,7 @@ def main():
     refresh(pool, [i for i, v in pool.items() if not v.get('x')], now)
     for i in [i for i, v in pool.items() if 'pub' not in v or (now - v['pub']) / 3600 > MAX_AGE_H + 24]: pool.pop(i)
 
+    for i, v in pool.items(): v['id'] = i
     ok = {i: v for i, v in pool.items() if not why(v, now)}
     boot = sum(1 for v in ok.values() if growth(v, now)[1]) < N_TARGET      # 첫 실행: 비교할 직전 수집이 없어 게시 후 평균 속도로 대신
     ex, rank, win = {}, [], []
