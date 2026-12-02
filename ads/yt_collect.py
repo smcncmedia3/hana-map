@@ -1,9 +1,12 @@
 """유튜브 인기 영상 수집 → 사이트(data/yt_trending.json)·구글애즈 스크립트용 목록(data/yt_targets.json)
 
 YouTube Data API v3(공식)만 사용. 키는 저장소 Secret YT_API_KEY (없으면 아무것도 하지 않음)
- 매시간  : 후보 풀(data/yt_pool.json)의 조회수를 다시 읽어 '직전 수집 대비 시간당 증가'를 계산
- 3시간마다: 새 후보 찾기(장르별 최근 48시간 업로드 중 4분 이상 영상 조회수 상위 + 인기 차트) + 게재위치 대상 30개 교체
- 대상 교체 규칙: 안전 필터 통과 · 증가 속도 순 · 채널당 2개 · 한 번 들어가면 최소 12시간 유지(필터에 걸리면 즉시 제외)
+ 매시 20·50분: 후보 풀(data/yt_pool.json)의 조회수를 다시 읽음. 매일 0시 직후 첫 조회수를 그날의 기준값(day)으로 저장
+ 3시간마다: 새 후보 찾기(장르별 최근 48시간 업로드 중 4분 이상 영상 조회수 상위 + 인기 차트)
+ 하루 1번(0시 직후 첫 실행): '어제 하루(0~24시) 동안 늘어난 조회수' 순으로 게재위치 대상 30개 교체
+   어제 늘어난 조회수 = 오늘 0시 기준값 − 어제 0시 기준값 (어제 올라온 영상은 오늘 0시 조회수 전체)
+   기준값이 없는 영상(처음 며칠·도중에 발견)은 최근 증가 속도 × 24시간으로 추정하고 표시(est)
+ 대상 규칙: 안전 필터 통과 · 채널당 2개 (필터에 걸리면 다음 교체를 기다리지 않고 즉시 제외)
  할당량(기본 하루 10,000): search 100 × (7장르 × 8회 + 추가 4장르 × 4회 + 긴 영상 4장르 × 4회) = 8,800 + 조회수 읽기·차트 ≈ 500 → 약 9,300
 """
 import json, os, re, sys, time, urllib.parse, urllib.request, urllib.error
@@ -118,6 +121,10 @@ def refresh(pool, ids, now):
                      kids=bool(it.get('status', {}).get('madeForKids')),
                      lang=(sn.get('defaultAudioLanguage') or sn.get('defaultLanguage') or '')[:2])
             v['hist'] = (v['hist'] + [[now, int(st['viewCount'])]])[-6:]
+            dk, t0 = day_key(now)
+            if now - t0 < 3 * 3600 and dk not in v.get('day', {}):      # 0시~3시 사이 첫 조회수 = 그날 0시 기준값
+                v['day'] = {k: x for k, x in v.get('day', {}).items() if k >= day_key(now - 3 * 86400)[0]}
+                v['day'][dk] = [now, int(st['viewCount'])]
             seen.add(it['id'])
     for i in ids:                                               # 삭제·비공개된 영상
         if i not in seen: pool.pop(i, None)
@@ -136,6 +143,28 @@ def why(v, now):
     if (now - v['pub']) / 3600 > MAX_AGE_H: w.append('old')
     if v['lang'] != 'ko' and not HANGUL.search(v['t'] + v['ch']): w.append('lang')
     return w
+
+
+def day_key(ts):
+    d = datetime.fromtimestamp(ts, KST)
+    t0 = d.replace(hour=0, minute=0, second=0, microsecond=0)
+    return t0.strftime('%Y-%m-%d'), t0.timestamp()
+
+
+def yday(v, now):
+    """어제(KST 0~24시) 늘어난 조회수. 반환 (값, 추정여부). 오늘 올라온 영상은 제외(None)"""
+    tk, t0 = day_key(now); yk, y0 = day_key(t0 - 3600)
+    if v['pub'] >= t0: return None, False
+    d = v.get('day', {})
+    end = d.get(tk)
+    if end:
+        if v['pub'] >= y0: return end[1], False                    # 어제 올라온 영상: 오늘 0시까지 조회수 전부
+        if yk in d: return max(0, end[1] - d[yk][1]), False
+    g, _ = growth(v, now)
+    if g is None:
+        age = (now - v['pub']) / 3600
+        g = v['hist'][-1][1] / max(age, 1)
+    return g * 24, True
 
 
 def growth(v, now, boot=False):
@@ -160,10 +189,12 @@ def main():
     pool, log = st['videos'], {}
     tg = load(TARGETS, {'ids': [], 'entered': {}, 'updated': None})
     since = now - parse_ts(tg['updated']) if tg.get('updated') else 1e9
-    slot = (hour in SLOTS and since > 2 * 3600) or not tg['ids'] or bool(tg.get('boot'))   # 첫 목록(평균 속도 기준)은 실제 증가량이 잡히는 다음 실행에서 바로 다시 뽑음
+    today = day_key(now)[0]
+    slot = tg.get('day') != today or not tg['ids']                 # 하루 1번: 날짜가 바뀐 뒤 첫 실행에서 교체
+    disc = hour in SLOTS and now - st.get('last_discovery', 0) > 2 * 3600
     redo = st.get('ver') != 3                                  # 찾는 방식이 바뀌면 한 번 새로 찾음
     st['ver'] = 3
-    if slot and now - st.get('last_discovery', 0) > 2 * 3600 or not pool or redo:
+    if disc or not pool or redo:
         new = discover(now, log, with_long=hour in SLOTS[::2] or not pool or redo) - set(pool)
         for i in new: pool[i] = {'first': now, 'hist': []}
         st['last_discovery'] = now
@@ -173,17 +204,16 @@ def main():
 
     for i, v in pool.items(): v['id'] = i
     ok = {i: v for i, v in pool.items() if not why(v, now)}
-    boot = sum(1 for v in ok.values() if growth(v, now)[1]) < N_TARGET      # 첫 실행: 비교할 직전 수집이 없어 게시 후 평균 속도로 대신
-    ex, rank, win = {}, [], []
+    ex, rank, est = {}, [], set()
     for i, v in pool.items():
         w = why(v, now)
         if w:
             for k in w: ex[k] = ex.get(k, 0) + 1
             if PERMANENT & set(w): v['x'] = 1
             continue
-        g, m = growth(v, now, boot)
+        g, e = yday(v, now)
         if g is None: continue
-        if m: win.append(m)
+        if e: est.add(i)
         rank.append((g, i))
     rank.sort(reverse=True)
     gmap = {i: g for g, i in rank}
@@ -192,8 +222,7 @@ def main():
     changes = None
     if slot:
         old = [i for i in tg['ids']]
-        keep = [i for i in old if i in gmap and (now - tg['entered'].get(i, 0)) / 3600 < MIN_HOLD_H]        # 최소 유지
-        order = keep + [i for _, i in rank if i not in keep]
+        order = [i for _, i in rank]
         ids, per, capped = [], {}, 0
         for i in order:
             c = pool[i]['cid']
@@ -202,8 +231,9 @@ def main():
             if len(ids) >= N_TARGET: break
         ex['chan'] = capped
         changes = {'add': len(set(ids) - set(old)), 'remove': len(set(old) - set(ids))} if old else None
-        tg = {'updated': iso(now), 'ids': ids, 'entered': {i: tg['entered'].get(i, 0 if boot else now) for i in ids},
-              'urls': ['https://www.youtube.com/watch?v=' + i for i in ids], 'changes': changes, 'ex_chan': capped, 'boot': boot}
+        tg = {'updated': iso(now), 'day': today, 'ids': ids, 'entered': {i: tg['entered'].get(i, now) if i in old else now for i in ids},
+              'urls': ['https://www.youtube.com/watch?v=' + i for i in ids], 'changes': changes, 'ex_chan': capped,
+              'est': sum(1 for i in ids if i in est)}
         save(TARGETS, tg)
     else:
         tg['ids'] = [i for i in tg['ids'] if i in gmap]          # 필터에 걸린 영상은 교체 시각을 기다리지 않고 제외
@@ -214,10 +244,11 @@ def main():
 
     vids = sorted(tg['ids'], key=lambda i: -gmap[i])
     last = parse_ts(tg['updated']) if tg.get('updated') else now
-    site = {'collected': iso(now), 'window_min': round(sorted(win)[len(win) // 2]) if win else 0, 'max_age_days': MAX_AGE_H // 24,
+    site = {'collected': iso(now), 'basis': 'yday', 'yday': day_key(day_key(now)[1] - 3600)[0], 'selected': tg.get('updated'),
+            'est': tg.get('est', 0), 'max_age_days': MAX_AGE_H // 24,
             'stats': {'candidates': len(pool), 'passed': passed}, 'excluded': sorted(([k, n] for k, n in ex.items() if n), key=lambda x: -x[1]),
             'changes': changes, 'ads': load(SITE, {}).get('ads') or {'status': 'pending'},
-            'videos': [{'id': i, 't': pool[i]['t'], 'ch': pool[i]['ch'], 'c': pool[i]['c'], 'v': pool[i]['hist'][-1][1], 'g': round(gmap[i]),
+            'videos': [{'id': i, 't': pool[i]['t'], 'ch': pool[i]['ch'], 'c': pool[i]['c'], 'v': pool[i]['hist'][-1][1], 'g': round(gmap[i]), 'e': int(i in est),
                         'h': round((now - pool[i]['pub']) / 3600), 'st': 'new' if tg['entered'].get(i, 0) >= last - 60 and changes else 'keep'} for i in vids]}
     save(SITE, site); save(POOL, st)
     print(json.dumps({'pool': len(pool), 'passed': passed, 'ranked': len(rank), 'targets': len(vids), 'slot': slot, 'changes': changes, **log}, ensure_ascii=False))
