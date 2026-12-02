@@ -1177,21 +1177,21 @@ function render(){
   const c=kst(new Date(d.collected)); { const yb=document.querySelector('#ytBadge span'); if(yb) yb.textContent=`${pad(c.getUTCHours())}:${pad(c.getUTCMinutes())} 수집 기준`; }
   const when=`${c.getUTCFullYear()}-${pad(c.getUTCMonth()+1)}-${pad(c.getUTCDate())} ${pad(c.getUTCHours())}:${pad(c.getUTCMinutes())}`;
   const live=d.ads&&d.ads.status==='live';
-  const basis=d.window_min?`최근 ${d.window_min}분 조회수 증가 순`:'시간당 조회수 순';
+  const yd=d.yday?d.yday.slice(5).replace('-','/'):''; const basis=d.basis==='yday'?`어제(${yd}) 늘어난 조회수 순`+(d.est?` · ≈ 표시 ${d.est}개는 추정치`:''):(d.window_min?`최근 ${d.window_min}분 조회수 증가 순`:'시간당 조회수 순');
   const ch=d.changes?`+${d.changes.add} / −${d.changes.remove}`:'첫 수집';
   const rows=d.videos.map((r,i)=>{ const k=CAT[r.c]||['기타','#6b7f7a']; const url='youtube.com/watch?v='+r.id;
     return `<tr><td class="rk">${i+1}</td><td><a class="th" href="https://www.${url}" target="_blank" rel="noopener" style="background:linear-gradient(135deg,${k[1]},${k[1]}99)" aria-label="영상 열기"><img src="https://i.ytimg.com/vi/${encodeURIComponent(r.id)}/mqdefault.jpg" alt="" loading="lazy" onerror="this.remove()"><em>${age(r.h)}</em></a></td>`
       +`<td class="tt"><a class="dyn" href="https://www.${url}" target="_blank" rel="noopener" title="${esc(r.t)}">${esc(r.t)}</a><span><span class="dyn" style="display:inline">${esc(r.ch)}</span> · ${k[0]}</span></td>`
-      +`<td class="n g">${fmt(r.g)}</td><td class="n v">${fmt(r.v)}</td><td class="n h">${r.h}h</td><td class="u">${url}</td>`
+      +`<td class="n g">${r.e?'<span title="0시 기준값이 없어 최근 증가 속도로 추정" style="opacity:.55;font-weight:400">≈</span>':''}${fmt(r.g)}</td><td class="n v">${fmt(r.v)}</td><td class="n h">${r.h}h</td><td class="u">${url}</td>`
       +`<td><span class="st ${r.st==='new'?'new':''}">${r.st==='new'?'신규':(live?'적용 중':'유지')}</span></td></tr>`; }).join('');
   const exTotal=(d.excluded||[]).reduce((a,x)=>a+x[1],0);
   const ex=(d.excluded||[]).map(x=>`<div><span>${EX[x[0]]||esc(x[0])}</span><b>${x[1]}</b></div>`).join('');
   const ads=live
     ?`캠페인 <b class="dyn">${esc(d.ads.campaign)}</b><br>광고그룹 <b class="dyn">${esc(d.ads.ad_group)}</b><br>마지막 반영 <b>${esc(d.ads.last||'-')}</b>`
     :`상태 <b>연동 대기</b> (VRC 캠페인·스크립트 설정 전)`;
-  view.innerHTML=`<div class="hd"><div><h2>지금 뜨는 유튜브 영상</h2><div class="sub">${when} 수집 · ${basis} · 구글애즈 게재위치는 하루 1번 교체</div></div>
+  view.innerHTML=`<div class="hd"><div><h2>어제 가장 많이 본 유튜브 영상</h2><div class="sub">${when} 수집 · ${basis} · 구글애즈 게재위치는 하루 1번 교체</div></div>
     <div class="kpi"><div><small>후보 영상</small><b>${d.stats.candidates}</b></div><div><small>안전 필터 통과</small><b>${d.stats.passed}</b></div><div><small>게재위치 대상</small><b>${d.videos.length}</b></div><div><small>이번 교체</small><b>${ch}</b></div></div></div>
-  <div class="cols"><div class="pc" style="padding:6px 12px"><table><tr><th></th><th></th><th>영상</th><th class="n">시간당 조회</th><th class="n v">누적</th><th class="n h">경과</th><th class="u">게재위치(구글애즈)<button type="button" id="ytCopy">전체 복사</button></th><th>상태</th></tr>${rows}</table></div>
+  <div class="cols"><div class="pc" style="padding:6px 12px"><table><tr><th></th><th></th><th>영상</th><th class="n">${d.basis==='yday'?'어제 늘어난 조회':'시간당 조회'}</th><th class="n v">누적</th><th class="n h">경과</th><th class="u">게재위치(구글애즈)<button type="button" id="ytCopy">전체 복사</button></th><th>상태</th></tr>${rows}</table></div>
   <div class="side"><div class="pc"><h3>구글애즈 반영</h3><div class="yk">${ads}<br>교체 주기 <b>하루 1번</b><br>대상 <b>게시 ${d.max_age_days||7}일 이내</b> · 채널당 <b>2개</b>까지</div></div>
   <div class="pc"><h3>제외된 영상${exTotal?'':' 없음'}</h3><div class="ex">${ex}</div></div></div></div>`;
   const cp=document.getElementById('ytCopy'); if(cp) cp.onclick=()=>{ const txt=d.videos.map(r=>'https://www.youtube.com/watch?v='+r.id).join('\n');
@@ -1211,13 +1211,13 @@ tabs.querySelectorAll('button').forEach(b=>b.onclick=()=>show(b.dataset.view,tru
 window.addEventListener('hashchange',()=>show(location.hash==='#youtube'?'yt':'map',false));
 setInterval(()=>{ if(document.body.classList.contains('tab-yt')) load(); },60e3);
 function about(){ const m=document.getElementById('modal'); m.querySelector('.card').innerHTML=`<h2>인기 영상은 이렇게 고릅니다</h2>
-  <p class="muted" style="margin:6px 0 12px;line-height:1.55">유튜브 전체 순위는 공개되지 않습니다. 그래서 인기 영상 후보를 넓게 모은 뒤, <b>지금 조회수가 가장 빨리 오르는 영상</b>을 직접 재서 고릅니다.</p>
+  <p class="muted" style="margin:6px 0 12px;line-height:1.55">유튜브 전체 순위는 공개되지 않습니다. 그래서 인기 영상 후보를 넓게 모은 뒤, <b>어제 하루 동안 조회수가 가장 많이 늘어난 영상</b>을 직접 재서 고릅니다.</p>
   <div class="ystep"><div><b>1</b><h5>모으기</h5><p>최근 이틀 올라온 영상 중<br>장르별 조회수 상위 50개<br><span>약 2,500개</span></p></div>
   <div><b>2</b><h5>거르기</h5><p>뉴스·민감·선정적 영상, 쇼츠,<br>음악처럼 틀어 놓는 영상 제외<br><span>약 300개 남음</span></p></div>
-  <div><b>3</b><h5>고르기</h5><p>최근 24시간 동안 늘어난<br>조회수가 많은 순<br><span>상위 30개</span></p></div></div>
+  <div><b>3</b><h5>고르기</h5><p>어제 하루(0~24시) 동안<br>늘어난 조회수가 많은 순<br><span>상위 30개</span></p></div></div>
   <ul class="ytip"><li>30개 영상 주소를 구글애즈 게재위치로 넣어, 그 영상에만 광고가 나갑니다.</li>
-  <li>누적 조회수가 아니라 <b>최근 하루 동안 가장 많이 본 영상</b>이 올라옵니다. 이미 식은 영상은 순위가 내려갑니다.</li>
-  <li>게재위치 교체는 <b>하루 1번</b>. 같은 채널은 2개까지.</li></ul>
+  <li>누적 조회수가 아니라 <b>어제 하루 동안 가장 많이 본 영상</b>이 올라옵니다. 이미 식은 영상은 다음 날 순위에서 내려갑니다.</li>
+  <li>게재위치 교체는 <b>하루 1번(0시 직후)</b>. 같은 채널은 2개까지.</li></ul>
   <details class="ysrc"><summary>자세한 기준과 데이터 출처</summary>
   <h4 style="margin:8px 0 4px">유튜브 장르(카테고리) 15개와 사용 여부</h4>
   <table class="ygen"><tr><th>번호</th><th>장르</th><th>사용</th></tr>
@@ -1247,7 +1247,7 @@ function about(){ const m=document.getElementById('modal'); m.querySelector('.ca
   <tr class="g"><td colspan="5">영상 정보</td></tr>
   <tr><td>조회수·길이·장르·언어</td><td>YouTube Data API v3 · videos.list</td><td>후보 전체 · 라이브·아동용 여부 포함</td><td class="rf">매시간</td><td>증가 속도 계산, 제외 판정</td></tr>
   <tr class="g"><td colspan="5">산출</td></tr>
-  <tr><td>24시간 조회 증가</td><td>자체 계산</td><td>24시간 전과 지금의 조회수 차이</td><td class="rf">하루 1번</td><td>순위</td></tr>
+  <tr><td>어제 조회 증가</td><td>자체 계산</td><td>오늘 0시 조회수 − 어제 0시 조회수 (어제 올라온 영상은 오늘 0시 조회수)</td><td class="rf">하루 1번</td><td>순위</td></tr>
   <tr><td>제외 규칙</td><td>자체 기준</td><td>제목·채널·장르로 판정</td><td class="rf">수시</td><td>뉴스·민감어·틀어 놓는 영상 제외</td></tr></table>
   </details>
   <div class="foot"><button class="btn on" id="mClose">닫기</button></div>`;
