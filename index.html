@@ -1177,7 +1177,7 @@ function render(){
   const c=kst(new Date(d.collected)); { const yb=document.querySelector('#ytBadge span'); if(yb) yb.textContent=`${pad(c.getUTCHours())}:${pad(c.getUTCMinutes())} 수집 기준`; }
   const when=`${c.getUTCFullYear()}-${pad(c.getUTCMonth()+1)}-${pad(c.getUTCDate())} ${pad(c.getUTCHours())}:${pad(c.getUTCMinutes())}`;
   const live=d.ads&&d.ads.status==='live';
-  const yd=d.yday?d.yday.slice(5).replace('-','/'):''; const basis=d.basis==='yday'?`어제(${yd}) 늘어난 조회수 순`+(d.est?` · ≈ 표시 ${d.est}개는 추정치`:''):(d.window_min?`최근 ${d.window_min}분 조회수 증가 순`:'시간당 조회수 순');
+  const yd=d.yday?d.yday.slice(5).replace('-','/'):''; const sel=d.selected?kst(new Date(d.selected)):null; const basis=d.basis==='today'?`오늘 0시~${sel?pad(sel.getUTCHours())+':'+pad(sel.getUTCMinutes()):''} 늘어난 조회수 순 (수동 재선정)`:d.basis==='yday'?`어제(${yd}) 늘어난 조회수 순`+(d.est?` · ≈ 표시 ${d.est}개는 추정치`:''):(d.window_min?`최근 ${d.window_min}분 조회수 증가 순`:'시간당 조회수 순');
   const ch=d.changes?`+${d.changes.add} / −${d.changes.remove}`:'첫 수집';
   const rows=d.videos.map((r,i)=>{ const k=CAT[r.c]||['기타','#6b7f7a']; const url='youtube.com/watch?v='+r.id;
     return `<tr><td class="rk">${i+1}</td><td><a class="th" href="https://www.${url}" target="_blank" rel="noopener" style="background:linear-gradient(135deg,${k[1]},${k[1]}99)" aria-label="영상 열기"><img src="https://i.ytimg.com/vi/${encodeURIComponent(r.id)}/mqdefault.jpg" alt="" loading="lazy" onerror="this.remove()"><em>${age(r.h)}</em></a></td>`
@@ -1189,9 +1189,9 @@ function render(){
   const ads=live
     ?`캠페인 <b class="dyn">${esc(d.ads.campaign)}</b><br>광고그룹 <b class="dyn">${esc(d.ads.ad_group)}</b><br>마지막 반영 <b>${esc(d.ads.last||'-')}</b>`
     :`상태 <b>연동 대기</b> (VRC 캠페인·스크립트 설정 전)`;
-  view.innerHTML=`<div class="hd"><div><h2>어제 가장 많이 본 유튜브 영상</h2><div class="sub">${when} 수집 · ${basis} · 구글애즈 게재위치는 하루 1번 교체</div></div>
+  view.innerHTML=`<div class="hd"><div><h2>${d.basis==='today'?'오늘 가장 많이 본 유튜브 영상':'어제 가장 많이 본 유튜브 영상'}</h2><div class="sub">${when} 수집 · ${basis} · 구글애즈 게재위치는 하루 1번 교체</div></div>
     <div class="kpi"><div><small>후보 영상</small><b>${d.stats.candidates}</b></div><div><small>안전 필터 통과</small><b>${d.stats.passed}</b></div><div><small>게재위치 대상</small><b>${d.videos.length}</b></div><div><small>이번 교체</small><b>${ch}</b></div></div></div>
-  <div class="cols"><div class="pc" style="padding:6px 12px"><table><tr><th></th><th></th><th>영상</th><th class="n">${d.basis==='yday'?'어제 늘어난 조회':'시간당 조회'}</th><th class="n v">누적</th><th class="n h">경과</th><th class="u">게재위치(구글애즈)<button type="button" id="ytCopy">전체 복사</button></th><th>상태</th></tr>${rows}</table></div>
+  <div class="cols"><div class="pc" style="padding:6px 12px"><table><tr><th></th><th></th><th>영상</th><th class="n">${d.basis==='today'?'오늘 늘어난 조회':d.basis==='yday'?'어제 늘어난 조회':'시간당 조회'}</th><th class="n v">누적</th><th class="n h">경과</th><th class="u">게재위치(구글애즈)<button type="button" id="ytCopy">전체 복사</button></th><th>상태</th></tr>${rows}</table></div>
   <div class="side"><div class="pc"><h3>구글애즈 반영</h3><div class="yk">${ads}<br>교체 주기 <b>하루 1번</b><br>대상 <b>게시 ${d.max_age_days||7}일 이내</b> · 채널당 <b>2개</b>까지</div></div>
   <div class="pc"><h3>제외된 영상${exTotal?'':' 없음'}</h3><div class="ex">${ex}</div></div></div></div>`;
   const cp=document.getElementById('ytCopy'); if(cp) cp.onclick=()=>{ const txt=d.videos.map(r=>'https://www.youtube.com/watch?v='+r.id).join('\n');
