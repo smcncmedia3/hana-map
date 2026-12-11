@@ -236,7 +236,7 @@ def main():
         st['last_discovery'] = now
         log['discovered'] = len(new)
     refresh(pool, [i for i, v in pool.items() if not v.get('x')], now)
-    for i in [i for i, v in pool.items() if 'pub' not in v or (now - v['pub']) / 3600 > MAX_AGE_H + 24]: pool.pop(i)
+    for i in [i for i, v in pool.items() if 'pub' not in v or (now - v['pub']) / 3600 > MAX_AGE_H]: pool.pop(i)   # 게시 7일이 지나면 후보에서 삭제
 
     for i, v in pool.items(): v['id'] = i
     ok = {i: v for i, v in pool.items() if not why(v, now)}
