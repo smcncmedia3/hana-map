@@ -1245,7 +1245,7 @@ function about(){ const st=(DATA&&DATA.stats)||{}, R=n=>n==null?'':(n>=1000?'약
   <li>유튜브의 통합 '인기 급상승' 목록은 2025년 7월에 없어져, 공식 API로 후보를 모으고 순위는 직접 계산합니다.</li></ul>
   <table class="dsrc"><tr><th>데이터</th><th>출처</th><th>범위·기준</th><th>갱신</th><th>쓰임</th></tr>
   <tr class="g"><td colspan="5">후보 영상</td></tr>
-  <tr><td>분야별 인기 차트</td><td>YouTube Data API v3 · videos.list (mostPopular, 한국)</td><td>음악·영화·게임 차트 상위 50개씩 (음악은 제외 규칙으로 빠짐)</td><td class="rf">3시간</td><td>후보 수집</td></tr>
+  <tr><td>분야별 인기 차트</td><td>YouTube Data API v3 · videos.list (mostPopular, 한국)</td><td>전체(장르 지정 없음)·영화·게임 차트 상위 50개씩 (음악 영상은 제외 규칙으로 빠짐)</td><td class="rf">3시간</td><td>후보 수집</td></tr>
   <tr><td>장르별 신규 인기 영상</td><td>YouTube Data API v3 · search.list (조회수 순, 한국)</td><td>최근 48시간 업로드 · 11개 장르 · 4분 이상 · 장르별 상위 50개</td><td class="rf">3·6시간</td><td>후보 수집</td></tr>
   <tr class="g"><td colspan="5">영상 정보</td></tr>
   <tr><td>조회수·길이·장르·언어</td><td>YouTube Data API v3 · videos.list</td><td>후보 전체 · 라이브·아동용 여부 포함</td><td class="rf">매시간</td><td>증가 속도 계산, 제외 판정</td></tr>
