@@ -21,7 +21,7 @@ PERMANENT = {'news', 'bg', 'live', 'kids', 'short', 'lang', 'adult', 'block'}   
 SLOTS = [1, 4, 7, 10, 13, 16, 19, 22]                   # 게재위치 교체 시각(KST)
 N_TARGET, PER_CHANNEL, MIN_HOLD_H, MAX_AGE_H, FRESH_H = 30, 2, 12, 168, 48
 BAD = re.compile('사고|사망|숨진|숨져|살인|살해|폭행|성범죄|성폭|마약|자살|극단적|전쟁|폭격|테러|참사|화재|도박|카지노|19금|탄핵|대통령|국회|여당|야당|민주당|국민의힘'
-                 '|선거|검찰|구속|재판|피의자|논란|폭로|저격|혐오|코인|비트코인|리딩방|대출|불륜|바람난|외도|충격|경악')
+                 '|선거|검찰|구속|재판|피의자|논란|폭로|저격|혐오|코인|비트코인|리딩방|대출|불륜|바람난|외도|충격|경악|사별|불나|불탄|체포')
 HANGUL = re.compile('[가-힣]')
 # 선정적인 제목 (브랜드 안전) — 연애·성적 상황극, 노출 등
 ADULT = re.compile(r'임신|여사친|남사친|자취방|동거|원나잇|키스|스킨십|섹시|노출|비키니|속옷|란제리|수영복|야한|야동|19\s*금|베드신|몸매|글래머|가슴골|엉덩이|첫날\s*밤|모텔'
@@ -43,7 +43,8 @@ def load_block():
 BG = re.compile(r'\bM\s*/?\s*V\b|뮤직\s*비디오|music\s*video|official\s*(video|audio|visualizer)|lyric|가사|[\(\[]\s*audio\s*[\)\]]|음원'
                 r'|playlist|플레이리스트|플리\b|노래\s*모음|모음집|연속\s*(듣기|재생)|광고\s*없는|\d+\s*시간\s*(연속|반복|재생|듣기)'
                 r'|asmr|백색\s*소음|수면|잠\s*잘\s*때|잠\s*안\s*올\s*때|명상|lo-?fi|\bbgm\b|브금|공부할\s*때|집중할\s*때|일할\s*때'
-                r'|라디오|팟캐스트|podcast|오디오북|audiobook|낭독', re.I)
+                r'|라디오|팟캐스트|podcast|오디오북|audiobook|낭독'
+                r'|visual\s*artwork|\s[-–—]\s*[‘\'"“][^’\'"”]{1,60}[’\'"”]', re.I)   # 가수 - ‘곡명’ 형식(무대·음원 영상)
 KST = timezone(timedelta(hours=9))
 
 
@@ -167,6 +168,33 @@ def yday(v, now):
     return g * 24, True
 
 
+def tday(v, now):
+    """오늘 0시부터 지금까지 늘어난 조회수. 반환 (값, 추정여부)"""
+    tk, t0 = day_key(now)
+    cur = v['hist'][-1][1]
+    if v['pub'] >= t0: return cur, False                          # 오늘 올라온 영상: 지금까지 조회수 전부
+    d = v.get('day', {})
+    if tk in d: return max(0, cur - d[tk][1]), False
+    g, _ = growth(v, now)
+    if g is None:
+        age = (now - v['pub']) / 3600
+        g = cur / max(age, 1)
+    return g * max((now - t0) / 3600, 1), True
+
+
+FORCE_FILE = 'ads/yt_force.txt'   # 한 번만 '지금 기준'으로 다시 뽑기: 이 파일 첫 줄(토큰)을 새 값으로 바꾸면 다음 실행에서 1회 재선정
+
+
+def force_token():
+    try:
+        for ln in open(FORCE_FILE, encoding='utf-8'):
+            ln = ln.split('#')[0].strip()
+            if ln: return ln
+    except FileNotFoundError:
+        pass
+    return None
+
+
 def growth(v, now, boot=False):
     """직전 수집(20분~3시간 전 중 1시간 전에 가장 가까운 것) 대비 시간당 조회수 증가. 없으면 게시 6시간 이내만 평균으로 대신"""
     cur = v['hist'][-1][1]
@@ -191,6 +219,10 @@ def main():
     since = now - parse_ts(tg['updated']) if tg.get('updated') else 1e9
     today = day_key(now)[0]
     slot = tg.get('day') != today or not tg['ids']                 # 하루 1번: 날짜가 바뀐 뒤 첫 실행에서 교체
+    ftok = force_token()
+    forced = bool(ftok) and ftok != tg.get('force_token')
+    if forced: slot = True
+    mode = 'today' if forced or (tg.get('mode') == 'today' and tg.get('day') == today and not slot) else 'yday'
     disc = hour in SLOTS and now - st.get('last_discovery', 0) > 2 * 3600
     redo = st.get('ver') != 3                                  # 찾는 방식이 바뀌면 한 번 새로 찾음
     st['ver'] = 3
@@ -211,7 +243,7 @@ def main():
             for k in w: ex[k] = ex.get(k, 0) + 1
             if PERMANENT & set(w): v['x'] = 1
             continue
-        g, e = yday(v, now)
+        g, e = (tday if mode == 'today' else yday)(v, now)
         if g is None: continue
         if e: est.add(i)
         rank.append((g, i))
@@ -233,7 +265,7 @@ def main():
         changes = {'add': len(set(ids) - set(old)), 'remove': len(set(old) - set(ids))} if old else None
         tg = {'updated': iso(now), 'day': today, 'ids': ids, 'entered': {i: tg['entered'].get(i, now) if i in old else now for i in ids},
               'urls': ['https://www.youtube.com/watch?v=' + i for i in ids], 'changes': changes, 'ex_chan': capped,
-              'est': sum(1 for i in ids if i in est)}
+              'est': sum(1 for i in ids if i in est), 'mode': mode, 'force_token': ftok if forced else tg.get('force_token')}
         save(TARGETS, tg)
     else:
         tg['ids'] = [i for i in tg['ids'] if i in gmap]          # 필터에 걸린 영상은 교체 시각을 기다리지 않고 제외
@@ -244,7 +276,7 @@ def main():
 
     vids = sorted(tg['ids'], key=lambda i: -gmap[i])
     last = parse_ts(tg['updated']) if tg.get('updated') else now
-    site = {'collected': iso(now), 'basis': 'yday', 'yday': day_key(day_key(now)[1] - 3600)[0], 'selected': tg.get('updated'),
+    site = {'collected': iso(now), 'basis': mode, 'yday': day_key(day_key(now)[1] - 3600)[0], 'selected': tg.get('updated'),
             'est': tg.get('est', 0), 'max_age_days': MAX_AGE_H // 24,
             'stats': {'candidates': len(pool), 'passed': passed}, 'excluded': sorted(([k, n] for k, n in ex.items() if n), key=lambda x: -x[1]),
             'changes': changes, 'ads': load(SITE, {}).get('ads') or {'status': 'pending'},
