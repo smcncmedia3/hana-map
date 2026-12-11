@@ -19,7 +19,7 @@ CATS_LONG = [17, 20, 22, 24]                            # 20분 넘는 영상도
 CATS_EXTRA = [2, 19, 26, 28]                            # 자동차·교통, 여행·이벤트, 노하우·스타일, 과학기술 (4~20분, 6시간마다 — 하루 한도 때문)
 PERMANENT = {'news', 'bg', 'live', 'kids', 'short', 'lang', 'adult', 'block'}   # 바뀌지 않는 제외 사유 → 조회수를 다시 읽지 않음
 SLOTS = [1, 4, 7, 10, 13, 16, 19, 22]                   # 게재위치 교체 시각(KST)
-N_TARGET, PER_CHANNEL, MIN_HOLD_H, MAX_AGE_H, FRESH_H = 30, 2, 12, 168, 48
+N_TARGET, PER_CHANNEL, MIN_HOLD_H, MAX_AGE_H, FRESH_H = 100, 2, 12, 168, 48
 BAD = re.compile('사고|사망|숨진|숨져|살인|살해|폭행|성범죄|성폭|마약|자살|극단적|전쟁|폭격|테러|참사|화재|도박|카지노|19금|탄핵|대통령|국회|여당|야당|민주당|국민의힘'
                  '|선거|검찰|구속|재판|피의자|논란|폭로|저격|혐오|코인|비트코인|리딩방|대출|불륜|바람난|외도|충격|경악|사별|불나|불탄|체포')
 HANGUL = re.compile('[가-힣]')
@@ -182,6 +182,7 @@ def tday(v, now):
     return g * max((now - t0) / 3600, 1), True
 
 
+HOLD_FILE = 'ads/YT_HOLD'        # 이 파일이 있으면 목록 고정(자동 수집·교체 멈춤). 지우면 매일 0시 직후 '어제 하루' 기준으로 교체 재개
 FORCE_FILE = 'ads/yt_force.txt'   # 한 번만 '지금 기준'으로 다시 뽑기: 이 파일 첫 줄(토큰)을 새 값으로 바꾸면 다음 실행에서 1회 재선정
 
 
@@ -208,6 +209,7 @@ def growth(v, now, boot=False):
 
 
 def main():
+    hold = os.path.exists(HOLD_FILE)
     if not os.environ.get('YT_API_KEY'):
         print('YT_API_KEY 없음 → 건너뜀'); return
     load_block()
@@ -221,6 +223,8 @@ def main():
     slot = tg.get('day') != today or not tg['ids']                 # 하루 1번: 날짜가 바뀐 뒤 첫 실행에서 교체
     ftok = force_token()
     forced = bool(ftok) and ftok != tg.get('force_token')
+    if hold and not forced:
+        print(json.dumps({'hold': True, 'skip': 'YT_HOLD 파일이 있어 목록을 고정합니다'}, ensure_ascii=False)); return
     if forced: slot = True
     mode = 'today' if forced or (tg.get('mode') == 'today' and tg.get('day') == today and not slot) else 'yday'
     disc = hour in SLOTS and now - st.get('last_discovery', 0) > 2 * 3600
@@ -276,7 +280,7 @@ def main():
 
     vids = sorted(tg['ids'], key=lambda i: -gmap[i])
     last = parse_ts(tg['updated']) if tg.get('updated') else now
-    site = {'collected': iso(now), 'basis': mode, 'yday': day_key(day_key(now)[1] - 3600)[0], 'selected': tg.get('updated'),
+    site = {'collected': iso(now), 'basis': mode, 'hold': hold, 'yday': day_key(day_key(now)[1] - 3600)[0], 'selected': tg.get('updated'),
             'est': tg.get('est', 0), 'max_age_days': MAX_AGE_H // 24,
             'stats': {'candidates': len(pool), 'passed': passed}, 'excluded': sorted(([k, n] for k, n in ex.items() if n), key=lambda x: -x[1]),
             'changes': changes, 'ads': load(SITE, {}).get('ads') or {'status': 'pending'},
